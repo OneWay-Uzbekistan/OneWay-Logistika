@@ -1,0 +1,427 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logistika Admin Paneli</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{% static 'main/style.css' %}">
+</head>
+<body class="bg-gray-100 dark:bg-slate-900 font-sans">
+
+    <div class="flex h-screen bg-gray-200 dark:bg-gray-800">
+        <!-- Sidebar -->
+        <div id="sidebar" class="w-64 bg-gray-800 dark:bg-gray-900 text-white p-5 absolute sm:relative md:w-64 sm:w-0 transition-all duration-300 ease-in-out z-20">
+            <div class="flex justify-between items-center mb-10">
+                <h1 class="text-2xl font-bold">Logistika</h1>
+                <button id="close-sidebar" class="sm:hidden text-2xl">&times;</button>
+            </div>
+            <nav>
+                <a href="#" data-target="page-dashboard" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-tachometer-alt mr-3"></i> Boshqaruv paneli
+                </a>
+                <a href="#" data-target="page-trucks" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-truck mr-3"></i> Yuk mashinalari
+                </a>
+                <a href="#" data-target="page-map" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-map-marked-alt mr-3"></i> Xarita
+                </a>
+                <a href="#" data-target="page-shippers" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-users mr-3"></i> Yuk beruvchilar
+                </a>
+                <a href="#" data-target="page-reports" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-chart-line mr-3"></i> Hisobotlar
+                </a>
+                <a href="#" data-target="page-settings" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-cog mr-3"></i> Sozlamalar
+                </a>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <!-- Topbar -->
+            <header class="flex justify-between items-center p-4 bg-white dark:bg-gray-800 border-b dark:border-gray-700">
+                <div>
+                    <button id="open-sidebar" class="sm:hidden text-gray-600 dark:text-gray-300">
+                        <i class="fas fa-bars text-2xl"></i>
+                    </button>
+                </div>
+                <div class="flex items-center">
+                    <button id="theme-toggle" class="text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white mr-4">
+                        <i id="theme-icon-sun" class="fas fa-sun hidden"></i>
+                        <i id="theme-icon-moon" class="fas fa-moon"></i>
+                    </button>
+                    <div class="relative">
+                        <button class="flex items-center text-gray-600 dark:text-gray-300">
+                            <img src="https://i.pravatar.cc/300" alt="Avatar" class="w-8 h-8 rounded-full mr-2">
+                            <span>Admin</span>
+                            <i class="fas fa-chevron-down ml-1 text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard Page -->
+            <main id="page-dashboard" class="page-content flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+                <div class="container mx-auto">
+                    <h2 class="text-3xl font-semibold text-gray-800 dark:text-white mb-6">Boshqaruv paneli</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md flex items-center justify-between transform hover:-translate-y-1 transition-all duration-300">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Jami yuk mashinalari</p>
+                                <p class="text-3xl font-bold text-gray-800 dark:text-gray-200">{{ total_trucks }}</p>
+                            </div>
+                            <div class="bg-blue-100 text-blue-500 rounded-full p-3"><i class="fas fa-truck text-2xl"></i></div>
+                        </div>
+                        <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md flex items-center justify-between transform hover:-translate-y-1 transition-all duration-300">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Bo'sh mashinalar</p>
+                                <p class="text-3xl font-bold text-green-500">{{ available_trucks }}</p>
+                            </div>
+                            <div class="bg-green-100 text-green-500 rounded-full p-3"><i class="fas fa-truck-loading text-2xl"></i></div>
+                        </div>
+                        <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md flex items-center justify-between transform hover:-translate-y-1 transition-all duration-300">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Jami daromad</p>
+                                <p class="text-3xl font-bold text-gray-800 dark:text-gray-200">${{ total_revenue }}</p>
+                            </div>
+                            <div class="bg-yellow-100 text-yellow-500 rounded-full p-3"><i class="fas fa-dollar-sign text-2xl"></i></div>
+                        </div>
+                        <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md flex items-center justify-between transform hover:-translate-y-1 transition-all duration-300">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Bloklanganlar</p>
+                                <p class="text-3xl font-bold text-red-500">{{ blocked_drivers }}</p>
+                            </div>
+                            <div class="bg-red-100 text-red-500 rounded-full p-3"><i class="fas fa-ban text-2xl"></i></div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div class="lg:col-span-2 space-y-8">
+                            <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md">
+                                <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4">Haftalik yuklar grafigi</h3>
+                                <canvas id="shipmentsChart"></canvas>
+                            </div>
+                            <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md">
+                                <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4">So'nggi faoliyat</h3>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left">
+                                        <thead class="bg-gray-50 dark:bg-slate-800">
+                                            <tr>
+                                                <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Haydovchi</th>
+                                                <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Yuk</th>
+                                                <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Holati</th>
+                                                <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Sana</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for task in recent_tasks %}
+                                            <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-800">
+                                                <td class="p-4 text-gray-800 dark:text-gray-200">{{ task.driver.name }}</td>
+                                                <td class="p-4 text-gray-700 dark:text-gray-400">{{ task.load.adress_from }} - {{ task.load.adress_to }}</td>
+                                                <td class="p-4">
+                                                    {% if task.status == 'COMPLETED' %}
+                                                    <span class="bg-green-200 text-green-700 py-1 px-3 rounded-full text-xs">Yetkazildi</span>
+                                                    {% elif task.status == 'IN_PROGRESS' %}
+                                                    <span class="bg-yellow-200 text-yellow-700 py-1 px-3 rounded-full text-xs">Jarayonda</span>
+                                                    {% elif task.status == 'CANCELLED' %}
+                                                    <span class="bg-red-200 text-red-700 py-1 px-3 rounded-full text-xs">Bekor qilindi</span>
+                                                    {% else %}
+                                                    <span class="bg-gray-200 text-gray-700 py-1 px-3 rounded-full text-xs">{{ task.status }}</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td class="p-4 text-gray-500 dark:text-gray-400">{{ task.date|date:"d.m.Y" }}</td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="space-y-8">
+                            <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md">
+                                <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4">Mashinalar Holati</h3>
+                                <canvas id="trucksStatusChart"></canvas>
+                            </div>
+                            <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md">
+                                <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4">Top Haydovchilar</h3>
+                                <ul class="space-y-4">
+                                    {% for driver in top_drivers %}
+                                    <li class="flex items-center"><img src="https://i.pravatar.cc/300?u={{ driver.id }}" alt="Avatar" class="w-10 h-10 rounded-full mr-3"><div><p class="font-semibold text-gray-800 dark:text-gray-200">{{ driver.name }}</p><p class="text-sm text-gray-500 dark:text-gray-400">{{ driver.task_set.count }} ta yuk</p></div></li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Trucks Page -->
+            <main id="page-trucks" class="page-content hidden flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+                <div class="container mx-auto">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-3xl font-semibold text-gray-800 dark:text-white">Yuk mashinalari</h2>
+                        <button id="add-truck-btn" class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition-colors flex items-center">
+                            <i class="fas fa-plus mr-2"></i> Yangi qo'shish
+                        </button>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-lg shadow-md mb-6">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <input type="text" id="truck-search-input" placeholder="Haydovchi, raqami orqali qidirish..." class="p-2 border dark:border-gray-600 rounded-md col-span-1 md:col-span-2 bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200">
+                            <select id="truck-type-filter" class="p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200"><option value="all">Barcha turlar</option><option value="Tent">Tent</option><option value="Konteyner">Konteyner</option><option value="Muzlatgich">Muzlatgich</option></select>
+                            <select id="truck-status-filter" class="p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200"><option value="all">Barcha holatlar</option><option value="Bo'sh">Bo'sh</option><option value="Yo'lda">Yo'lda</option><option value="Bloklangan">Bloklangan</option></select>
+                        </div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-md overflow-hidden">
+                        <table class="w-full text-left">
+                            <thead class="bg-gray-50 dark:bg-slate-800">
+                                <tr>
+                                    <th class="p-4 font-medium text-gray-600 dark:text-gray-300">ID</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Haydovchi</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Mashina Raqami</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Mashina turi</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Holati</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300 text-center">Boshqarish</th>
+                                </tr>
+                            </thead>
+                            <tbody id="trucks-table-body">
+                                {% for truck in trucks %}
+                                <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-800 {% if truck.driver.is_blocked %}bg-red-50 dark:bg-red-900/10{% endif %}">
+                                    <td class="p-4 text-gray-700 dark:text-gray-400">#{{ truck.id }}</td>
+                                    <td class="p-4 text-gray-800 dark:text-gray-200">{% if truck.driver %}{{ truck.driver.name }}{% else %}N/A{% endif %}</td>
+                                    <td class="p-4 text-gray-700 dark:text-gray-400">{{ truck.license_plate }}</td>
+                                    <td class="p-4 text-gray-700 dark:text-gray-400">{{ truck.vehicle_type }}</td>
+                                    <td class="p-4">
+                                        {% if truck.driver %}
+                                            {% if truck.driver.status == 'AVAILABLE' %}
+                                            <span class="flex items-center"><i class="fas fa-circle text-green-500 mr-2"></i> Bo'sh</span>
+                                            {% elif truck.driver.status == 'ON_LOAD' %}
+                                            <span class="flex items-center"><i class="fas fa-circle text-yellow-500 mr-2"></i> Yo'lda</span>
+                                            {% elif truck.driver.is_blocked %}
+                                            <span class="flex items-center"><i class="fas fa-circle text-red-500 mr-2"></i> Bloklangan</span>
+                                            {% else %}
+                                            <span class="flex items-center"><i class="fas fa-circle text-gray-500 mr-2"></i> {{ truck.driver.status }}</span>
+                                            {% endif %}
+                                        {% else %}
+                                        <span class="flex items-center"><i class="fas fa-circle text-gray-500 mr-2"></i> Noma'lum</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="p-4 text-center">
+                                        <button class="text-blue-500 hover:text-blue-700 mr-4 edit-truck-btn"><i class="fas fa-edit"></i></button>
+                                        {% if truck.driver.is_blocked %}
+                                        <button class="text-green-500 hover:text-green-700"><i class="fas fa-check-circle"></i></button>
+                                        {% else %}
+                                        <button class="text-red-500 hover:text-red-700"><i class="fas fa-ban"></i></button>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        <div class="p-4 flex justify-between items-center">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">5 tadan 1-5 ko'rsatilmoqda</span>
+                            <div class="flex space-x-1">
+                                <button class="p-2 w-10 h-10 text-sm rounded-md bg-gray-200 dark:bg-slate-700 hover:bg-gray-300 dark:hover:bg-slate-600 disabled:opacity-50" disabled><i class="fas fa-chevron-left"></i></button>
+                                <button class="p-2 w-10 h-10 text-sm rounded-md bg-blue-500 text-white">1</button>
+                                <button class="p-2 w-10 h-10 text-sm rounded-md bg-gray-200 dark:bg-slate-700 hover:bg-gray-300 dark:hover:bg-slate-600">2</button>
+                                <button class="p-2 w-10 h-10 text-sm rounded-md bg-gray-200 dark:bg-slate-700 hover:bg-gray-300 dark:hover:bg-slate-600"><i class="fas fa-chevron-right"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                 <div id="truck-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+                    <div class="relative top-10 mx-auto p-5 border w-full max-w-lg shadow-lg rounded-md bg-white dark:bg-slate-900">
+                        <div class="flex justify-between items-center pb-3 border-b dark:border-gray-700"><h3 id="truck-modal-title" class="text-2xl font-semibold text-gray-800 dark:text-white"></h3><button id="close-truck-modal" class="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white">&times;</button></div>
+                        <div class="mt-5">
+                            <form id="truck-form">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Haydovchi ismi</label><input type="text" id="driver-name" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200"></div>
+                                    <div><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Telefon raqami</label><input type="text" id="phone-number" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200"></div>
+                                    <div><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Mashina raqami</label><input type="text" id="license-plate" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200"></div>
+                                    <div><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Mashina turi</label><select id="truck-type" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200"><option>Tent</option><option>Konteyner</option><option>Muzlatgich</option></select></div>
+                                    <div class="md:col-span-2"><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Holati</label><select id="truck-status" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200"><option>Bo'sh</option><option>Yo'lda</option><option>Bloklangan</option></select></div>
+                                </div>
+                                <div class="flex justify-end items-center mt-6 pt-4 border-t dark:border-gray-700"><button id="cancel-truck-modal" type="button" class="bg-gray-200 dark:bg-slate-700 text-gray-800 dark:text-gray-200 py-2 px-4 rounded-md hover:bg-gray-300 dark:hover:bg-slate-600 mr-3">Bekor qilish</button><button type="submit" class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600">Saqlash</button></div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Map Page -->
+            <main id="page-map" class="page-content hidden flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+                <div class="container mx-auto">
+                    <h2 class="text-3xl font-semibold text-gray-800 dark:text-white mb-6">Interaktiv xarita</h2>
+                    <div id="leaflet-map" class="h-[600px] w-full rounded-lg shadow-md z-0"></div>
+                </div>
+            </main>
+            
+            <!-- Shippers Page -->
+            <main id="page-shippers" class="page-content hidden flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+                <div class="container mx-auto">
+                    <h2 class="text-3xl font-semibold text-gray-800 dark:text-white mb-6">Yuk beruvchilarni boshqarish</h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md">
+                            <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4">Yuk beruvchilar ro'yxati</h3>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left">
+                                    <thead class="bg-gray-50 dark:bg-slate-800">
+                                        <tr>
+                                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">ID</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Ism</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Kompaniya</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Telefon</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300 text-center">Amal</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="shippers-table-body">
+                                        {% for client in clients %}
+                                        <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-800">
+                                            <td class="p-4 text-gray-700 dark:text-gray-400">#{{ client.id }}</td>
+                                            <td class="p-4 text-gray-800 dark:text-gray-200 shipper-name">{{ client.name }}</td>
+                                            <td class="p-4 text-gray-700 dark:text-gray-400 shipper-company">N/A</td> 
+                                            <td class="p-4 text-gray-700 dark:text-gray-400">{{ client.number }}</td>
+                                            <td class="p-4 text-center"><button class="select-shipper-btn bg-blue-500 text-white py-1 px-3 rounded-md hover:bg-blue-600">Tanlash</button></td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md h-full">
+                            <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4">Yuk mashina biriktirish</h3>
+                            <div id="assignment-form">
+                                <div class="mb-4"><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="selected-shipper">Tanlangan yuk beruvchi</label><p id="selected-shipper" class="text-gray-900 dark:text-white font-medium">Hali tanlanmagan</p><p id="selected-shipper-company" class="text-sm text-gray-500 dark:text-gray-400"></p></div>
+                                <div class="mb-4"><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="truck-select">Yuk mashinani tanlang</label><select id="truck-select" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200"><option value="">Tanlang...</option>
+                                    {% for truck in trucks %}
+                                    <option value="{{ truck.vehicle_type }} ({{ truck.license_plate }})">{{ truck.vehicle_type }} ({{ truck.license_plate }})</option>
+                                    {% endfor %}
+                                </select></div>
+                                <div class="mb-4"><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="shipping-cost">Yuk narxi (so'm)</label><input type="number" id="shipping-cost" placeholder="Narxni kiriting" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200"></div>
+                                <div class="mt-6 border-t dark:border-gray-700 pt-4">
+                                    <h4 class="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-2">Buyurtma xulosasi (Chek)</h4>
+                                    <div id="receipt" class="p-4 bg-gray-50 dark:bg-slate-800 rounded-lg space-y-2">
+                                        <div class="flex justify-between"><span class="text-gray-600 dark:text-gray-400">Yuk beruvchi:</span><span id="receipt-shipper" class="font-medium text-gray-800 dark:text-gray-200">--</span></div>
+                                        <div class="flex justify-between items-center"><span class="text-gray-600 dark:text-gray-400">Ulandi:</span><i class="fas fa-arrow-right text-gray-400 dark:text-gray-500"></i><span id="receipt-truck" class="font-medium text-gray-800 dark:text-gray-200">--</span></div>
+                                        <div class="flex justify-between border-t dark:border-gray-600 pt-2 mt-2"><span class="text-gray-600 dark:text-gray-400 font-bold">Jami narx:</span><span id="receipt-cost" class="font-bold text-lg text-blue-600 dark:text-blue-400">0 so'm</span></div>
+                                    </div>
+                                </div>
+                                <div class="mt-8"><button class="w-full bg-blue-500 text-white font-bold py-2 px-4 rounded-md hover:bg-blue-600 transition-colors"><i class="fas fa-save mr-2"></i> Saqlash</button></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+            
+            <!-- Reports Page -->
+            <main id="page-reports" class="page-content hidden flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+                <div class="container mx-auto">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-3xl font-semibold text-gray-800 dark:text-white">Hisobotlar</h2>
+                        <div class="flex items-center space-x-4">
+                            <div><label for="start-date" class="text-sm font-medium text-gray-600 dark:text-gray-300">Boshlanish sanasi:</label><input type="date" id="start-date" class="p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-700 text-gray-800 dark:text-gray-200"></div>
+                            <div><label for="end-date" class="text-sm font-medium text-gray-600 dark:text-gray-300">Tugash sanasi:</label><input type="date" id="end-date" class="p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-700 text-gray-800 dark:text-gray-200"></div>
+                            <button class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition-colors">Filtrlash</button>
+                            <button class="bg-green-500 text-white py-2 px-4 rounded-md hover:bg-green-600 transition-colors flex items-center"><i class="fas fa-file-export mr-2"></i> Eksport</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md"><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Jami Daromad</p><p class="text-3xl font-bold text-green-500">$120,500</p></div>
+                        <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md"><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Jami Xarajatlar</p><p class="text-3xl font-bold text-red-500">$35,200</p></div>
+                        <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md"><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Sof Foyda</p><p class="text-3xl font-bold text-blue-500">$85,300</p></div>
+                        <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md"><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Bajarilgan Yuklar</p><p class="text-3xl font-bold text-gray-800 dark:text-gray-200">540</p></div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md mb-8">
+                        <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4">Oylik daromad grafigi</h3><canvas id="revenueChart"></canvas>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-md overflow-hidden">
+                        <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 p-6">Batafsil Hisobot</h3>
+                        <table class="w-full text-left">
+                            <thead class="bg-gray-50 dark:bg-slate-800">
+                                <tr>
+                                    <th class="p-4 font-medium text-gray-600 dark:text-gray-300">ID</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Sana</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Haydovchi</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Mijoz</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Narx</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Xarajat</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Foyda</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b dark:border-gray-700"><td class="p-4 text-gray-700 dark:text-gray-400">#Y101</td><td class="p-4 text-gray-700 dark:text-gray-400">20.12.2025</td><td class="p-4 text-gray-800 dark:text-gray-200">Ali Valiyev</td><td class="p-4 text-gray-800 dark:text-gray-200">"Goodzone" MCHJ</td><td class="p-4 text-green-500">$1,200</td><td class="p-4 text-red-500">$300</td><td class="p-4 text-blue-500">$90s0</td></tr>
+                                <tr class="border-b dark:border-gray-700"><td class="p-4 text-gray-700 dark:text-gray-400">#Y102</td><td class="p-4 text-gray-700 dark:text-gray-400">19.12.2025</td><td class="p-4 text-gray-800 dark:text-gray-200">Hasan Normurodov</td><td class="p-4 text-gray-800 dark:text-gray-200">"Akfa" MCHJ</td><td class="p-4 text-green-500">$2,500</td><td class="p-4 text-red-500">$700</td><td class="p-4 text-blue-500">$1,800</td></tr>
+                                <tr class="border-b dark:border-gray-700"><td class="p-4 text-gray-700 dark:text-gray-400">#Y103</td><td class="p-4 text-gray-700 dark:text-gray-400">18.12.2025</td><td class="p-4 text-gray-800 dark:text-gray-200">G'ani Azamov</td><td class="p-4 text-gray-800 dark:text-gray-200">"Artel" MCHJ</td><td class="p-4 text-green-500">$800</td><td class="p-4 text-red-500">$250</td><td class="p-4 text-blue-500">$550</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Settings Page -->
+            <main id="page-settings" class="page-content hidden flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+                <div class="container mx-auto">
+                    <h2 class="text-3xl font-semibold text-gray-800 dark:text-white mb-6">Sozlamalar</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-1 gap-8">
+                        <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md">
+                            <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4 border-b dark:border-gray-700 pb-3">Profil sozlamalari</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="admin-name">Ism</label><input type="text" id="admin-name" value="Admin" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200"></div>
+                                <div><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="admin-email">Email</label><input type="email" id="admin-email" value="admin@example.com" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200"></div>
+                                <div><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="old-password">Eski parol</label><input type="password" id="old-password" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800"></div>
+                                <div><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="new-password">Yangi parol</label><input type="password" id="new-password" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800"></div>
+                            </div>
+                            <div class="mt-6 text-right"><button class="bg-blue-500 text-white font-bold py-2 px-6 rounded-md hover:bg-blue-600 transition-colors">Saqlash</button></div>
+                        </div>
+                        <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md">
+                            <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4 border-b dark:border-gray-700 pb-3">Bildirishnomalar</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-gray-700 dark:text-gray-300">Brauzer bildirishnomalari</span>
+                                    <label class="switch"><input type="checkbox" id="browser-notification-toggle" class="toggle-switch"><span class="slider round"></span></label>
+                                </div>
+                                <p id="notification-helper-text" class="text-xs text-gray-500 dark:text-gray-400 mt-2 hidden">Bildirishnomalarni o'chirish uchun brauzer sozlamalaridan sayt uchun ruxsatni olib tashlang.</p>
+                            </div>
+                            <div class="mt-6 text-right"><button class="bg-blue-500 text-white font-bold py-2 px-6 rounded-md hover:bg-blue-600 transition-colors">Saqlash</button></div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    {{ trucks_for_map|json_script:"initial-trucks-data" }}
+    <script src="{% static 'main/main.js' %}"></script>
+
+    <!-- Truck to Shipment Assignment Modal -->
+    <div id="assignment-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-70 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-full max-w-xl shadow-lg rounded-md bg-white dark:bg-slate-900">
+            <div class="flex justify-between items-center pb-3 border-b dark:border-gray-700">
+                <h3 class="text-2xl font-semibold text-gray-800 dark:text-white">Yukga Biriktirish</h3>
+                <button id="close-assignment-modal" class="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white text-3xl">&times;</button>
+            </div>
+            <div class="mt-5">
+                <form id="assignment-form-inner">
+                    <div class="mb-4 p-3 bg-gray-100 dark:bg-slate-800 rounded-lg">
+                        <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-1">Tanlangan mashina</label>
+                        <p id="assignment-modal-truck-info" class="text-lg font-semibold text-gray-900 dark:text-white"></p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Yuk beruvchini tanlang</label>
+                            <select id="assignment-shipper-select" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200">
+                                {% for client in clients %}
+                                <option>{{ client.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Yuk narxi (so'm)</label>
+                            <input type="number" id="assignment-shipping-cost" placeholder="Narxni kiriting" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200">
+                        </div>
+                    </div>
+                    <div class="flex justify-end items-center mt-8 pt-4 border-t dark:border-gray-700">
+                        <button id="cancel-assignment-modal" type="button" class="bg-gray-200 dark:bg-slate-700 text-gray-800 dark:text-gray-200 py-2 px-4 rounded-md hover:bg-gray-300 dark:hover:bg-slate-600 mr-3">Bekor qilish</button>
+                        <button type="submit" class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600">Saqlash</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

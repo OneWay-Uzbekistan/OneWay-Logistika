@@ -138,6 +138,31 @@ Delete the authenticated driver's profile. (Authentication required, limited to 
 *   **Request Body:** None
 *   **Response Body (Success - 204 No Content):** Empty response.
 
+### **`POST /driver/update-status/`**
+
+Update the authenticated driver's availability status.
+
+*   **Authentication:** Token-based authentication required.
+*   **Request Body:**
+    ```json
+    {
+        "status": "AVAILABLE"
+    }
+    ```
+    *   `status`: (string, required) The new availability status of the driver. Must be one of: `AVAILABLE`, `ON_LOAD`, `OFF_DUTY`, `BREAK`.
+*   **Response Body (Success - 200 OK):**
+    ```json
+    {
+        "status": "Driver status updated to AVAILABLE."
+    }
+    ```
+*   **Response Body (Failure - 400 Bad Request):**
+    ```json
+    {
+        "error": "Invalid status. Must be one of ['AVAILABLE', 'ON_LOAD', 'OFF_DUTY', 'BREAK']"
+    }
+    ```
+
 ---
 
 ## 3. Truck Endpoints
@@ -206,6 +231,33 @@ Delete the authenticated driver's associated truck. (Authentication required, li
 
 *   **Request Body:** None
 *   **Response Body (Success - 204 No Content):** Empty response.
+
+### **`POST /truck/update-location/`**
+
+Update the authenticated driver's associated truck's real-time location.
+
+*   **Authentication:** Token-based authentication required.
+*   **Request Body:**
+    ```json
+    {
+        "latitude": 34.052235,
+        "longitude": -118.243683
+    }
+    ```
+    *   `latitude`: (decimal, required) The current latitude of the truck.
+    *   `longitude`: (decimal, required) The current longitude of the truck.
+*   **Response Body (Success - 200 OK):**
+    ```json
+    {
+        "status": "Location updated successfully."
+    }
+    ```
+*   **Response Body (Failure - 400 Bad Request):**
+    ```json
+    {
+        "error": "Latitude and longitude are required."
+    }
+    ```
 
 ---
 

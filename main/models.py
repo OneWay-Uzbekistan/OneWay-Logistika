@@ -36,7 +36,6 @@ class Driver(AbstractUser):
     username = None
     name = models.CharField(max_length=255)
     number = models.CharField(max_length=255, unique=True)
-    truck = models.ForeignKey("Truck", on_delete=models.CASCADE, null=True, blank=True)
     is_blocked = models.BooleanField(default=False)
     block_reason = models.TextField(blank=True, null=True)
     debt_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
@@ -55,10 +54,22 @@ class Driver(AbstractUser):
         return self.name
 
 class Truck(models.Model):
+    driver = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='truck_assigned'
+    )
+    license_plate = models.CharField(max_length=255, unique=True)
     vehicle_type = models.CharField(max_length=255)
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True) # e.g., 999.999999
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True) # e.g., 999.999999
     is_active = models.BooleanField(default=False)
+    last_location_update = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return self.license_plate
 
 class Load(models.Model):
     name = models.CharField(max_length=255)

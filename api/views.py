@@ -1,10 +1,48 @@
 from decimal import Decimal
 from rest_framework import viewsets, status
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view, permission_classes as decorator_permission_classes
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.authtoken.models import Token
+from django.utils import timezone
+from django.conf import settings
 from main.models import Driver, Truck, Load, Task, Client
 from .serializers import DriverSerializer, TruckSerializer, LoadSerializer, TaskSerializer, ClientSerializer
+
+
+@api_view(['POST'])
+@decorator_permission_classes([AllowAny])
+def get_or_create_driver(request):
+    """
+    Custom view to get or create a driver and return an auth token.
+    Accepts 'number' and 'name' fields.
+    Requires API_SECRET_KEY in Authorization header.
+    """
+    api_key = request.headers.get('Authorization')
+    if not api_key or api_key != settings.API_SECRET_KEY:
+        return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+    number = request.data.get('number')
+    name = request.data.get('name')
+    if not number or not name:
+        return Response({'error': 'Phone number and name are required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        # Defaults are only used when creating a new object.
+        defaults = {'name': name}
+        driver, created = Driver.objects.get_or_create(number=number, defaults=defaults)
+
+        if created:
+            # If a new driver is created, set an unusable password.
+            driver.set_unusable_password()
+            driver.save()
+
+        token, _ = Token.objects.get_or_create(user=driver)
+        return Response({'token': token.key}, status=status.HTTP_200_OK)
+
+    except Exception as e:
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 
 class DriverViewSet(viewsets.ModelViewSet):
     queryset = Driver.objects.all()
@@ -15,11 +53,52 @@ class DriverViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         # A driver can only see and edit their own profile
         return Driver.objects.filter(pk=self.request.user.pk)
+
+    @action(detail=False, methods=['post'], url_path='update-status')
+    def update_status(self, request):
+        driver = request.user # The authenticated user is the driver
+        status_value = request.data.get('status')
+
+        if status_value is None:
+            return Response({'error': 'Status is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Validate status_value against DRIVER_STATUS_CHOICES
+        valid_statuses = [choice[0] for choice in Driver.DRIVER_STATUS_CHOICES]
+        if status_value not in valid_statuses:
+            return Response({'error': f'Invalid status. Must be one of {valid_statuses}'}, status=status.HTTP_400_BAD_REQUEST)
+
+        driver.status = status_value
+        driver.save()
+
+        return Response({'status': f'Driver status updated to {status_value}.'}, status=status.HTTP_200_OK)
     
 class TruckViewSet(viewsets.ModelViewSet):
     queryset = Truck.objects.all()
     serializer_class = TruckSerializer
     permission_classes = [IsAuthenticated]
+
+    @action(detail=False, methods=['post'], url_path='update-location')
+    def update_location(self, request):
+        # A driver can only update the location of their assigned truck
+        if not hasattr(request.user, 'truck') or not request.user.truck:
+            return Response({'error': 'Driver not associated with a truck.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        truck = request.user.truck
+
+        latitude = request.data.get('latitude')
+        longitude = request.data.get('longitude')
+
+        if latitude is None or longitude is None:
+            return Response({'error': 'Latitude and longitude are required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            truck.latitude = Decimal(str(latitude))
+            truck.longitude = Decimal(str(longitude))
+            truck.last_location_update = timezone.now()
+            truck.save()
+            return Response({'status': 'Location updated successfully.'}, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({'error': f'Invalid data or server error: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
 
     def get_queryset(self):
         # A driver can only see the truck associated with their profile

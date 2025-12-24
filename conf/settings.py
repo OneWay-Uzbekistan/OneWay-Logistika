@@ -24,11 +24,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = config('SECRET_KEY')
+API_SECRET_KEY = config('API_SECRET_KEY', default='some-secret-key')
 
-# SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config('DEBUG', default=False, cast=bool)
 
-ALLOWED_HOSTS = ["*"]
+# It is a security risk to have ALLOWED_HOSTS set to ["*"] in a production environment.
+# This setting should be configured with the actual host/domain of the production server.
+# For local development, you can use ['127.0.0.1', 'localhost'].
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
 
 
 # Application definition
@@ -130,6 +133,9 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+STATICFILES_DIRS = [
+    BASE_DIR / 'main/static',
+]
 
 AUTH_USER_MODEL = 'main.Driver'
 

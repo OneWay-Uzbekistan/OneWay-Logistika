@@ -18,3 +18,5 @@ This document provides a summary of the available API endpoints.
 | `/task/{id}/pay/` | `POST` | Mark a task as paid. |
 | `/truck/` | `GET`, `POST` | List all trucks or create a new truck. |
 | `/truck/{id}/` | `GET`, `PUT`, `PATCH`, `DELETE` | Retrieve, update or delete a specific truck. |
+| `/driver/update-status/` | `POST` | Update the authenticated driver's availability status. |
+| `/truck/update-location/` | `POST` | Update the authenticated driver's associated truck's real-time location. |
