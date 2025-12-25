@@ -1,0 +1,12 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}Xarita{% endblock %}
+
+{% block content %}
+<main id="page-map" class="page-content flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+    <div class="container mx-auto">
+        <h2 class="text-3xl font-semibold text-gray-800 dark:text-white mb-6">Interaktiv xarita</h2>
+        <div id="leaflet-map" class="h-[600px] w-full rounded-lg shadow-md z-0"></div>
+    </div>
+</main>
+{% endblock content %}

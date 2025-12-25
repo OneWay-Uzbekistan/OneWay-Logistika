@@ -1,0 +1,51 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}Hisobotlar{% endblock %}
+
+{% block content %}
+<main id="page-reports" class="page-content flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+    <div class="container mx-auto">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-3xl font-semibold text-gray-800 dark:text-white">Hisobotlar</h2>
+            <div class="flex items-center space-x-4">
+                <div><label for="start-date" class="text-sm font-medium text-gray-600 dark:text-gray-300">Boshlanish sanasi:</label><input type="date" id="start-date" class="p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-700 text-gray-800 dark:text-gray-200"></div>
+                <div><label for="end-date" class="text-sm font-medium text-gray-600 dark:text-gray-300">Tugash sanasi:</label><input type="date" id="end-date" class="p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-700 text-gray-800 dark:text-gray-200"></div>
+                <button class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition-colors">Filtrlash</button>
+                <button class="bg-green-500 text-white py-2 px-4 rounded-md hover:bg-green-600 transition-colors flex items-center"><i class="fas fa-file-export mr-2"></i> Eksport</button>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md"><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Jami Daromad</p><p class="text-3xl font-bold text-green-500">${{ total_revenue }}</p></div>
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md"><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Jami Xarajatlar</p><p class="text-3xl font-bold text-red-500">${{ total_expenses }}</p></div>
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md"><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Sof Foyda</p><p class="text-3xl font-bold text-blue-500">${{ net_profit }}</p></div>
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md"><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Bajarilgan Yuklar</p><p class="text-3xl font-bold text-gray-800 dark:text-gray-200">{{ completed_loads_count }}</p></div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md mb-8">
+            <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4">Oylik daromad grafigi</h3><canvas id="revenueChart"></canvas>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-md overflow-hidden">
+            <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 p-6">Batafsil Hisobot</h3>
+            <table class="w-full text-left">
+                <thead class="bg-gray-50 dark:bg-slate-800">
+                    <tr>
+                        <th class="p-4 font-medium text-gray-600 dark:text-gray-300">ID</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Sana</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Haydovchi</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Mijoz</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Narx</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Xarajat</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Foyda</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in tasks %}
+                    <tr class="border-b dark:border-gray-700">
+                        <td class="p-4 text-gray-700 dark:text-gray-400">#{{ task.id }}</td>
+                        <td class="p-4 text-gray-700 dark:text-gray-400">{{ task.date|date:"d.m.Y" }}</td>
+                        <td class="p-4 text-gray-800 dark:text-gray-200">{% if task.truck and task.truck.driver_profile %}{{ task.truck.driver_profile.full_name }}{% else %}N/A{% endif %}</td>
+                        <td class="p-4 text-gray-800 dark:text-gray-200">{% if task.client %}{{ task.client.name }}{% else %}N/A{% endif %}</td>
+                        <td class="p-4 text-green-500">${{ task.load.price|floatformat:"2" }}</td>
+                        <td class="p-4 text-red-500">${{ task.expense|floatformat:"2" }}</td>
+                        <td class="p-4 text-blue-500">${{ task.profit|floatformat:"2" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+{% endblock content %}

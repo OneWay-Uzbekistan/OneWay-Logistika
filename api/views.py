@@ -3,75 +3,89 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action, api_view, permission_classes as decorator_permission_classes
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
-from rest_framework.authtoken.models import Token
 from django.utils import timezone
 from django.conf import settings
-from main.models import Driver, Truck, Load, Task, Client
-from .serializers import DriverSerializer, TruckSerializer, LoadSerializer, TaskSerializer, ClientSerializer
+from django.db.models import F # Import F object for atomic updates
+from main.models import AdminUser, DriverProfile, Truck, Load, Task, Client, DriverToken # Updated imports
+from .serializers import DriverProfileSerializer, TruckSerializer, LoadSerializer, TaskSerializer, ClientSerializer # Updated imports
+from .authentication import DriverTokenAuthentication # Import custom authentication
 
 
 @api_view(['POST'])
-@decorator_permission_classes([AllowAny])
+@decorator_permission_classes([AllowAny]) # Allow any for initial driver registration/login
 def get_or_create_driver(request):
     """
-    Custom view to get or create a driver and return an auth token.
-    Accepts 'number' and 'name' fields.
-    Requires API_SECRET_KEY in Authorization header.
+    Custom view to get or create a DriverProfile and return a DriverToken.
+    Accepts 'phone_number', 'full_name', 'cargo_type_preference', 'conditions' fields.
+    Requires a valid API_SECRET_KEY in the 'X-API-KEY' header.
     """
-    api_key = request.headers.get('Authorization')
+    # Check for API secret key
+    api_key = request.headers.get('X-API-KEY')
     if not api_key or api_key != settings.API_SECRET_KEY:
         return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
 
-    number = request.data.get('number')
-    name = request.data.get('name')
-    if not number or not name:
-        return Response({'error': 'Phone number and name are required.'}, status=status.HTTP_400_BAD_REQUEST)
+    phone_number = request.data.get('phone_number')
+    full_name = request.data.get('full_name')
+    cargo_type_preference = request.data.get('cargo_type_preference')
+    conditions = request.data.get('conditions') # New field
+
+    if not phone_number or not full_name:
+        return Response({'error': 'Phone number and full name are required.'}, status=status.HTTP_400_BAD_REQUEST)
 
     try:
-        # Defaults are only used when creating a new object.
-        defaults = {'name': name}
-        driver, created = Driver.objects.get_or_create(number=number, defaults=defaults)
+        driver_profile, created = DriverProfile.objects.get_or_create(
+            phone_number=phone_number,
+            defaults={
+                'full_name': full_name,
+                'cargo_type_preference': cargo_type_preference,
+                'conditions': conditions
+            }
+        )
+        # Always get or create a DriverToken for the DriverProfile
+        driver_token, _ = DriverToken.objects.get_or_create(driver_profile=driver_profile)
 
-        if created:
-            # If a new driver is created, set an unusable password.
-            driver.set_unusable_password()
-            driver.save()
-
-        token, _ = Token.objects.get_or_create(user=driver)
-        return Response({'token': token.key}, status=status.HTTP_200_OK)
+        return Response({'token': driver_token.key, 'driver_profile_id': driver_profile.id}, status=status.HTTP_200_OK)
 
     except Exception as e:
         return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-class DriverViewSet(viewsets.ModelViewSet):
-    queryset = Driver.objects.all()
-    serializer_class = DriverSerializer
-    
-    permission_classes = [IsAuthenticated]
+class DriverProfileViewSet(viewsets.ModelViewSet):
+    queryset = DriverProfile.objects.all()
+    serializer_class = DriverProfileSerializer
+    permission_classes = [IsAuthenticated] # Requires authentication by DriverTokenAuthentication
 
     def get_queryset(self):
-        # A driver can only see and edit their own profile
-        return Driver.objects.filter(pk=self.request.user.pk)
+        # If the user is an AdminUser and is staff, they can see all driver profiles.
+        if isinstance(self.request.user, AdminUser) and self.request.user.is_staff:
+            return DriverProfile.objects.all()
+        # Drivers should not be able to list all profiles. They should use the detail view to see their own profile.
+        elif isinstance(self.request.user, DriverProfile):
+            return DriverProfile.objects.none()
+        return DriverProfile.objects.none()
 
     @action(detail=False, methods=['post'], url_path='update-status')
     def update_status(self, request):
-        driver = request.user # The authenticated user is the driver
+        # The authenticated user is now directly a DriverProfile instance
+        if not isinstance(request.user, DriverProfile):
+            return Response({'error': 'Authentication required as a DriverProfile.'}, status=status.HTTP_403_FORBIDDEN)
+
+        driver_profile = request.user
         status_value = request.data.get('status')
 
         if status_value is None:
             return Response({'error': 'Status is required.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        # Validate status_value against DRIVER_STATUS_CHOICES
-        valid_statuses = [choice[0] for choice in Driver.DRIVER_STATUS_CHOICES]
+        valid_statuses = [choice[0] for choice in DriverProfile.DRIVER_STATUS_CHOICES]
         if status_value not in valid_statuses:
             return Response({'error': f'Invalid status. Must be one of {valid_statuses}'}, status=status.HTTP_400_BAD_REQUEST)
 
-        driver.status = status_value
-        driver.save()
+        driver_profile.status = status_value
+        driver_profile.save()
 
         return Response({'status': f'Driver status updated to {status_value}.'}, status=status.HTTP_200_OK)
-    
+
+
 class TruckViewSet(viewsets.ModelViewSet):
     queryset = Truck.objects.all()
     serializer_class = TruckSerializer
@@ -79,11 +93,14 @@ class TruckViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['post'], url_path='update-location')
     def update_location(self, request):
-        # A driver can only update the location of their assigned truck
-        if not hasattr(request.user, 'truck') or not request.user.truck:
-            return Response({'error': 'Driver not associated with a truck.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not isinstance(request.user, DriverProfile):
+            return Response({'error': 'Authentication required as a DriverProfile.'}, status=status.HTTP_403_FORBIDDEN)
 
-        truck = request.user.truck
+        driver_profile = request.user
+        try:
+            truck = driver_profile.trucks.get(is_active=True)
+        except Truck.DoesNotExist:
+            return Response({'error': 'Active truck not found for this driver profile.'}, status=status.HTTP_400_BAD_REQUEST)
 
         latitude = request.data.get('latitude')
         longitude = request.data.get('longitude')
@@ -101,9 +118,10 @@ class TruckViewSet(viewsets.ModelViewSet):
             return Response({'error': f'Invalid data or server error: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
 
     def get_queryset(self):
-        # A driver can only see the truck associated with their profile
-        if self.request.user.is_authenticated and hasattr(self.request.user, 'truck'):
-            return Truck.objects.filter(pk=self.request.user.truck.pk)
+        if isinstance(self.request.user, AdminUser) and self.request.user.is_staff:
+            return Truck.objects.all()
+        elif isinstance(self.request.user, DriverProfile):
+            return Truck.objects.filter(driver_profile=self.request.user, is_active=True)
         return Truck.objects.none()
     
 class LoadViewSet(viewsets.ModelViewSet):
@@ -112,10 +130,17 @@ class LoadViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        # A driver should see loads associated with their assigned tasks
-        if self.request.user.is_authenticated:
-            driver_tasks = Task.objects.filter(driver=self.request.user).values_list('load', flat=True)
-            return Load.objects.filter(pk__in=driver_tasks)
+        if isinstance(self.request.user, AdminUser) and self.request.user.is_staff:
+            return Load.objects.all()
+        elif isinstance(self.request.user, DriverProfile):
+            try:
+                # Get the active truck for the driver profile
+                active_truck = self.request.user.trucks.get(is_active=True)
+                # Get tasks assigned to this active truck
+                truck_tasks = Task.objects.filter(truck=active_truck).values_list('load', flat=True)
+                return Load.objects.filter(pk__in=truck_tasks)
+            except Truck.DoesNotExist:
+                pass
         return Load.objects.none()
     
 class TaskViewSet(viewsets.ModelViewSet):
@@ -124,34 +149,45 @@ class TaskViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        # A driver can only see tasks assigned to them
-        if self.action == 'pay':
+        if isinstance(self.request.user, AdminUser) and self.request.user.is_staff:
             return Task.objects.all()
-        if self.request.user.is_authenticated:
-            return Task.objects.filter(driver=self.request.user)
+        elif isinstance(self.request.user, DriverProfile):
+            try:
+                active_truck = self.request.user.trucks.get(is_active=True)
+                return Task.objects.filter(truck=active_truck)
+            except Truck.DoesNotExist:
+                pass
         return Task.objects.none()
 
     @action(detail=True, methods=['post'])
     def pay(self, request, pk=None):
         task = self.get_object()
-        if task.driver != request.user:
+
+        if not isinstance(request.user, DriverProfile):
+            return Response({'error': 'Authentication required as a DriverProfile.'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Ensure only the driver assigned to the task's truck can pay it
+        if task.truck and task.truck.driver_profile != request.user:
             return Response({'error': 'You are not assigned to this task.'}, status=status.HTTP_403_FORBIDDEN)
-        driver = task.driver
+        
+        driver_profile = request.user
+        
         if task.status != 'COMPLETED':
             return Response({'error': 'Task is not completed yet.'}, status=status.HTTP_400_BAD_REQUEST)
         if task.paid:
             return Response({'error': 'Task has already been paid.'}, status=status.HTTP_400_BAD_REQUEST)
 
         load_price = task.load.price
-        if driver.debt_amount > 0:
-            if driver.debt_amount >= load_price:
-                driver.debt_amount -= load_price
+        
+        # Use F() expressions for atomic updates to prevent race conditions
+        if driver_profile.debt_amount > 0:
+            if driver_profile.debt_amount >= load_price:
+                DriverProfile.objects.filter(pk=driver_profile.pk).update(debt_amount=F('debt_amount') - load_price)
                 load_price = Decimal('0.00')
             else:
-                load_price -= driver.debt_amount
-                driver.debt_amount = Decimal('0.00')
+                load_price -= driver_profile.debt_amount
+                DriverProfile.objects.filter(pk=driver_profile.pk).update(debt_amount=Decimal('0.00'))
         
-        driver.save()
         task.paid = True
         task.save()
         
@@ -163,8 +199,13 @@ class ClientViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        # A driver should only see clients associated with their assigned tasks
-        if self.request.user.is_authenticated:
-            driver_tasks_clients = Task.objects.filter(driver=self.request.user).values_list('client', flat=True)
-            return Client.objects.filter(pk__in=driver_tasks_clients)
+        if isinstance(self.request.user, AdminUser) and self.request.user.is_staff:
+            return Client.objects.all()
+        elif isinstance(self.request.user, DriverProfile):
+            try:
+                active_truck = self.request.user.trucks.get(is_active=True)
+                truck_tasks_clients = Task.objects.filter(truck=active_truck).values_list('client', flat=True)
+                return Client.objects.filter(pk__in=truck_tasks_clients)
+            except Truck.DoesNotExist:
+                pass
         return Client.objects.none()

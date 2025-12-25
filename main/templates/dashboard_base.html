@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block body_content %}
+    <div class="flex h-screen bg-gray-200 dark:bg-gray-800">
+        <!-- Sidebar -->
+        <div id="sidebar" class="w-64 bg-gray-800 dark:bg-gray-900 text-white p-5 absolute sm:relative md:w-64 sm:w-0 transition-all duration-300 ease-in-out z-20">
+            <div class="flex justify-between items-center mb-10">
+                <h1 class="text-2xl font-bold">Logistika</h1>
+                <button id="close-sidebar" class="sm:hidden text-2xl">&times;</button>
+            </div>
+            <nav>
+                <a href="{% url 'dashboard' %}" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-tachometer-alt mr-3"></i> Boshqaruv paneli
+                </a>
+                <a href="{% url 'trucks_list' %}" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-truck mr-3"></i> Yuk mashinalari
+                </a>
+                <a href="{% url 'map_view' %}" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-map-marked-alt mr-3"></i> Xarita
+                </a>
+                <a href="{% url 'shippers_list' %}" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-users mr-3"></i> Yuk beruvchilar
+                </a>
+                <a href="{% url 'reports_view' %}" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-chart-line mr-3"></i> Hisobotlar
+                </a>
+                <a href="{% url 'settings' %}" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-cog mr-3"></i> Sozlamalar
+                </a>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <!-- Topbar -->
+            <header class="flex justify-between items-center p-4 bg-white dark:bg-gray-800 border-b dark:border-gray-700">
+                <div>
+                    <button id="open-sidebar" class="sm:hidden text-gray-600 dark:text-gray-300">
+                        <i class="fas fa-bars text-2xl"></i>
+                    </button>
+                </div>
+                <div class="flex items-center">
+                    <button id="theme-toggle" class="text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white mr-4">
+                        <i id="theme-icon-sun" class="fas fa-sun hidden"></i>
+                        <i id="theme-icon-moon" class="fas fa-moon"></i>
+                    </button>
+                      <div class="relative">
+                          <button id="admin-dropdown-button" class="flex items-center text-gray-600 dark:text-gray-300 focus:outline-none">
+                              {% if admin_user_profile_picture_url %}
+                                  <img src="{{ admin_user_profile_picture_url }}" alt="{{ admin_user_full_name }}" class="w-8 h-8 rounded-full mr-2 object-cover">
+                              {% else %}
+                                  <!-- Default user icon when no profile picture -->
+                                  <div class="w-8 h-8 rounded-full mr-2 bg-gray-300 dark:bg-gray-600 flex items-center justify-center">
+                                      <i class="fas fa-user text-gray-600 dark:text-gray-300"></i>
+                                  </div>
+                              {% endif %}
+                              <span>{{ admin_user_full_name }}</span>
+                              <i class="fas fa-chevron-down ml-1 text-sm"></i>
+                          </button>
+                          <!-- Admin Dropdown Menu -->
+                          <div id="admin-dropdown-menu" class="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-700 rounded-md shadow-lg py-1 z-20 hidden">
+                              <form action="{% url 'logout' %}" method="post" class="block">
+                                  {% csrf_token %}
+                                  <button type="submit" class="block w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600">Foydalanuvchilarni almashtirish</button>
+                              </form>
+                              <form action="{% url 'logout' %}" method="post" class="block">
+                                  {% csrf_token %}
+                                  <button type="submit" id="logout-button" class="block w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600">Chiqish</button>
+                              </form>
+                          </div>
+                      </div>
+                </div>
+            </header>
+
+            <!-- Page Specific Content -->
+            {% block content %}
+            {% endblock %}
+        </div>
+    </div>
+{% endblock body_content %}
+
+{% block extra_js %}
+    <script defer src="{% static 'main/main.js' %}"></script>
+    {{ trucks_for_map|json_script:"initial-trucks-data" }}
+    {{ monthly_revenue_data|json_script:"monthly-revenue-data" }}
+    {{ shipments_chart_data|json_script:"shipments-chart-data" }}
+    {{ truck_status_chart_data|json_script:"truck-status-chart-data" }}
+{% endblock extra_js %}

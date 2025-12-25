@@ -11,9 +11,9 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 from pathlib import Path
-from decouple import config
+import os
 
-from decouple import config
+import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -23,10 +23,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = config('SECRET_KEY')
-API_SECRET_KEY = config('API_SECRET_KEY', default='some-secret-key')
+SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-@e^g7@g*qj5!s&x9a_j3c+p2r5(x-e6c+a#b+w1z+v8l^k4d+o0v$i') # Fallback for development. CHANGE THIS IN PRODUCTION!
+API_SECRET_KEY = os.environ.get('API_SECRET_KEY', 'some-secret-key')
 
-DEBUG = config('DEBUG', default=False, cast=bool)
+DEBUG = True
 
 # It is a security risk to have ALLOWED_HOSTS set to ["*"] in a production environment.
 # This setting should be configured with the actual host/domain of the production server.
@@ -52,7 +52,8 @@ INSTALLED_APPS = [
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.TokenAuthentication',
+        'api.authentication.DriverTokenAuthentication',      # For DriverProfile
+        'rest_framework.authentication.TokenAuthentication', # For AdminUser
     ],
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
@@ -133,9 +134,20 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [
     BASE_DIR / 'main/static',
 ]
 
-AUTH_USER_MODEL = 'main.Driver'
+# Media files (user uploaded content)
+MEDIA_URL = 'media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+
+AUTH_USER_MODEL = 'main.AdminUser'
+
+LOGIN_REDIRECT_URL = '/'
+LOGIN_URL = '/login/'
+LOGOUT_REDIRECT_URL = '/logged-out/'
+
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

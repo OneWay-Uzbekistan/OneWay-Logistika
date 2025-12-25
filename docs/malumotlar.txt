@@ -1,0 +1,17 @@
+Backend (`automated_logistics`) loyihasi haqida ma'lumot:
+
+1.  **Texnologiya:** Django REST Framework.
+2.  **Ma'lumotlar bazasi:** SQLite (`db.sqlite3`).
+3.  **Avtorizatsiya:** Token-asosli (`rest_framework.authtoken`).
+4.  **Foydalanuvchi modeli:** `AbstractUser` dan meros olingan `Driver` nomli maxsus modeldan foydalaniladi. Tizimga kirish uchun standart `username` o'rniga `number` maydoni ishlatiladi (`USERNAME_FIELD = 'number'`).
+
+**Kiritilgan o'zgartirishlar:**
+
+1.  **Avvalgi o'zgarishlar bekor qilindi:** Avvalgi avtorizatsiya logikasini olib tashlash bo'yicha kiritilgan o'zgarishlar asl holiga qaytarildi (`api/urls.py` va `api/views.py`).
+2.  **Yangi "Get or Create Driver" endpoint:**
+    *   `api/views.py` faylidagi `get_or_create_driver` funksiyasi yangilandi. Endi u `number` (telefon raqami) bilan birga `name` (ism)ni ham qabul qiladi.
+    *   Agar foydalanuvchi ushbu raqam bilan mavjud bo'lsa, mavjud foydalanuvchi qaytariladi. Agar mavjud bo'lmasa, yangi foydalanuvchi `name` va `number` maydonlari bilan yaratiladi.
+    *   Yangi foydalanuvchi yaratilganda, unga avtomatik ravishda ishlatib bo'lmaydigan parol (`set_unusable_password()`) o'rnatiladi.
+    *   Har ikki holatda ham, foydalanuvchi uchun `Token` yaratiladi yoki mavjud token qaytariladi.
+    *   `api/urls.py` faylida ushbu funksiya uchun `/api/get-or-create-driver/` manzil mavjud.
+    *   Ushbu endpoint `AllowAny` ruxsatiga ega, ya'ni unga har qanday foydalanuvchi (autentifikatsiya qilinmagan ham) murojaat qila oladi.

@@ -1,0 +1,158 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}Yuk beruvchilarni boshqarish{% endblock %}
+
+{% block content %}
+<main id="page-shippers" class="page-content flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+    <div class="container mx-auto">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-3xl font-semibold text-gray-800 dark:text-white">Yuk beruvchilarni boshqarish</h2>
+            <button id="open-add-load-modal" class="bg-green-500 text-white py-2 px-4 rounded-md hover:bg-green-600 transition-colors flex items-center">
+                <i class="fas fa-plus mr-2"></i> Yangi yuk qo'shish
+            </button>
+        </div>
+
+        {% if messages %}
+            <div class="mb-4">
+                {% for message in messages %}
+                    <div class="p-3 rounded-md {% if message.tags == 'success' %}bg-green-100 text-green-800{% elif message.tags == 'error' %}bg-red-100 text-red-800{% else %}bg-blue-100 text-blue-800{% endif %}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md">
+                <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4">Yuk beruvchilar ro'yxati</h3>
+                {% if not clients %}
+                    <div class="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 mb-4" role="alert">
+                        <p class="font-bold">Mijozlar topilmadi!</p>
+                        <p>Yuk qo'shish uchun avval mijozlar ro'yxatini to'ldiring.</p>
+                    </div>
+                {% endif %}
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead class="bg-gray-50 dark:bg-slate-800">
+                            <tr>
+                                <th class="p-4 font-medium text-gray-600 dark:text-gray-300">ID</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Ism</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Kompaniya</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Telefon</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300 text-center">Amal</th>
+                            </tr>
+                        </thead>
+                        <tbody id="shippers-table-body">
+                            {% for client in clients %}
+                            <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-800">
+                                <td class="p-4 text-gray-700 dark:text-gray-400">#{{ client.id }}</td>
+                                <td class="p-4 text-gray-800 dark:text-gray-200 shipper-name">{{ client.name }}</td>
+                                <td class="p-4 text-gray-700 dark:text-gray-400 shipper-company">N/A</td> 
+                                <td class="p-4 text-gray-700 dark:text-gray-400">{{ client.number }}</td>
+                                <td class="p-4 text-center"><button class="select-shipper-btn bg-blue-500 text-white py-1 px-3 rounded-md hover:bg-blue-600">Tanlash</button></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md h-full">
+                <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4">Yuk mashina biriktirish</h3>
+                <div id="assignment-form">
+                    <div class="mb-4"><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="selected-shipper">Tanlangan yuk beruvchi</label><p id="selected-shipper" class="text-gray-900 dark:text-white font-medium">Hali tanlanmagan</p><p id="selected-shipper-company" class="text-sm text-gray-500 dark:text-gray-400"></p></div>
+                    <div class="mb-4"><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="truck-select">Yuk mashinani tanlang</label><select id="truck-select" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200"><option value="">Tanlang...</option>
+                        {% for truck in trucks %}
+                        <option value="{{ truck.vehicle_type }} ({{ truck.license_plate }})">{{ truck.vehicle_type }} ({{ truck.license_plate }})</option>
+                        {% endfor %}
+                    </select></div>
+                    <div class="mb-4"><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="shipping-cost">Yuk narxi (so'm)</label><input type="number" id="shipping-cost" placeholder="Narxni kiriting" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200"></div>
+                    <div class="mt-6 border-t dark:border-gray-700 pt-4">
+                        <h4 class="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-2">Buyurtma xulosasi (Chek)</h4>
+                        <div id="receipt" class="p-4 bg-gray-50 dark:bg-slate-800 rounded-lg space-y-2">
+                            <div class="flex justify-between"><span class="text-gray-600 dark:text-gray-400">Yuk beruvchi:</span><span id="receipt-shipper" class="font-medium text-gray-800 dark:text-gray-200">--</span></div>
+                            <div class="flex justify-between items-center"><span class="text-gray-600 dark:text-gray-400">Ulandi:</span><i class="fas fa-arrow-right text-gray-400 dark:text-gray-500"></i><span id="receipt-truck" class="font-medium text-gray-800 dark:text-gray-200">--</span></div>
+                            <div class="flex justify-between border-t dark:border-gray-600 pt-2 mt-2"><span class="text-gray-600 dark:text-gray-400 font-bold">Jami narx:</span><span id="receipt-cost" class="font-bold text-lg text-blue-600 dark:text-blue-400">0 so'm</span></div>
+                        </div>
+                    </div>
+                    <div class="mt-8"><button class="w-full bg-blue-500 text-white font-bold py-2 px-4 rounded-md hover:bg-blue-600 transition-colors"><i class="fas fa-save mr-2"></i> Saqlash</button></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Add Load Modal -->
+<div id="add-load-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-70 overflow-y-auto h-full w-full z-50">
+    <div class="relative top-20 mx-auto p-5 border w-full max-w-lg shadow-lg rounded-md bg-white dark:bg-slate-900">
+        <div class="flex justify-between items-center pb-3 border-b dark:border-gray-700">
+            <h3 class="text-2xl font-semibold text-gray-800 dark:text-white">Yangi yuk qo'shish</h3>
+            <button id="close-add-load-modal" class="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white text-3xl">&times;</button>
+        </div>
+        <div class="mt-5">
+            <form method="post" id="add-load-form-inner" action="{% url 'shippers_list' %}">
+                {% csrf_token %}
+                <div class="grid grid-cols-1 gap-4">
+                    {% for field in load_form %}
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {% if field.name == 'client' %}
+                                {% if clients %}
+                                    {{ field }}
+                                {% else %}
+                                    <select disabled class="w-full p-2 border dark:border-gray-600 rounded-md bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400">
+                                        <option>Mijozlar topilmadi</option>
+                                    </select>
+                                    <p class="text-red-500 text-xs italic mt-1">Yuk qo'shish uchun avval mijoz yaratishingiz kerak.</p>
+                                {% endif %}
+                            {% else %}
+                                {{ field }}
+                            {% endif %}
+                            {% if field.errors %}
+                                {% for error in field.errors %}
+                                    <p class="text-red-500 text-xs italic">{{ error }}</p>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="flex justify-end items-center mt-8 pt-4 border-t dark:border-gray-700">
+                    <button id="cancel-add-load-modal" type="button" class="bg-gray-200 dark:bg-slate-700 text-gray-800 dark:text-gray-200 py-2 px-4 rounded-md hover:bg-gray-300 dark:hover:bg-slate-600 mr-3">Bekor qilish</button>
+                    <button type="submit" name="create_load" class="bg-green-500 text-white py-2 px-4 rounded-md hover:bg-green-600" {% if not clients %}disabled{% endif %}>Saqlash</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Truck to Shipment Assignment Modal -->
+<div id="assignment-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-70 overflow-y-auto h-full w-full z-50">
+    <div class="relative top-20 mx-auto p-5 border w-full max-w-xl shadow-lg rounded-md bg-white dark:bg-slate-900">
+        <div class="flex justify-between items-center pb-3 border-b dark:border-gray-700">
+            <h3 class="text-2xl font-semibold text-gray-800 dark:text-white">Yukga Biriktirish</h3>
+            <button id="close-assignment-modal" class="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white text-3xl">&times;</button>
+        </div>
+        <div class="mt-5">
+            <form id="assignment-form-inner">
+                <div class="mb-4 p-3 bg-gray-100 dark:bg-slate-800 rounded-lg">
+                    <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-1">Tanlangan mashina</label>
+                    <p id="assignment-modal-truck-info" class="text-lg font-semibold text-gray-900 dark:text-white"></p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Yuk beruvchini tanlang</label>
+                        <select id="assignment-shipper-select" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200">
+                            {% for client in clients %}
+                            <option>{{ client.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Yuk narzi (so'm)</label>
+                        <input type="number" id="assignment-shipping-cost" placeholder="Narxni kiriting" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200">
+                    </div>
+                </div>
+                <div class="flex justify-end items-center mt-8 pt-4 border-t dark:border-gray-700">
+                    <button id="cancel-assignment-modal" type="button" class="bg-gray-200 dark:bg-slate-700 text-gray-800 dark:text-gray-200 py-2 px-4 rounded-md hover:bg-gray-300 dark:hover:bg-slate-600 mr-3">Bekor qilish</button>
+                    <button type="submit" class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600">Saqlash</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock content %}
