@@ -1,0 +1,172 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Qo'lbola yuk mashinalari{% endblock %}
+
+{% block content %}
+<main id="page-manual-trucks" class="page-content flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+    <div class="container mx-auto">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-3xl font-semibold text-gray-800 dark:text-white">Qo'lbola yuk mashinalari</h2>
+            <a href="{% url 'manual_truck_create' %}" class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition-colors flex items-center">
+                <i class="fas fa-plus mr-2"></i> Yangi qo'shish
+            </a>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-lg shadow-md mb-6">
+            <form method="GET" action="{% url 'manual_trucks_list' %}">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <input type="text" name="search" id="manual-truck-search-input" placeholder="Ism, telefon, mashina turi orqali qidirish..." class="p-2 border dark:border-gray-600 rounded-md col-span-1 md:col-span-2 bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200" value="{{ search_query }}">
+                    <button type="submit" class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600">Qidirish</button>
+                </div>
+            </form>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-md overflow-hidden">
+            <table class="w-full text-left">
+                <thead class="bg-gray-50 dark:bg-slate-800">
+                    <tr>
+                        <th class="p-4 font-medium text-gray-600 dark:text-gray-300">ID</th>
+                        <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Haydovchi</th>
+                        <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Telefon raqami</th>
+                        <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Manzili</th>
+                        <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Mashina turi</th>
+                        <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Sig'imi</th>
+                        <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Shartlari</th>
+                        <th class="p-4 font-medium text-gray-600 dark:text-gray-300 text-center">Holati</th>
+                        <th class="p-4 font-medium text-gray-600 dark:text-gray-300 text-center">Boshqarish</th>
+                    </tr>
+                </thead>
+                <tbody id="manual-trucks-table-body">
+                    {% for truck in trucks %}
+                    <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-800">
+                        <td class="p-4 text-gray-700 dark:text-gray-400">#{{ truck.id }}</td>
+                        <td class="p-4 text-gray-800 dark:text-gray-200">{{ truck.full_name }}</td>
+                        <td class="p-4 text-gray-700 dark:text-gray-400">{{ truck.phone_number }}</td>
+                        <td class="p-4 text-gray-700 dark:text-gray-400">{{ truck.address }}</td>
+                        <td class="p-4 text-gray-700 dark:text-gray-400">{{ truck.truck_type }}</td>
+                        <td class="p-4 text-gray-700 dark:text-gray-400">{{ truck.capacity }}</td>
+                        <td class="p-4 text-gray-700 dark:text-gray-400">{{ truck.conditions }}</td>
+                        <td class="p-4 text-center">
+                            <span data-truck-id="{{ truck.id }}" data-current-status="{{ truck.status }}" 
+                                class="status-toggle px-3 py-1 rounded-full cursor-pointer 
+                                {% if truck.status == 'AVAILABLE' %}bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100{% else %}bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100{% endif %}">
+                                {% if truck.status == 'AVAILABLE' %}Bo'sh{% else %}Band{% endif %}
+                            </span>
+                        </td>
+                        <td class="p-4 text-center whitespace-nowrap">
+                            <a href="{% url 'edit_manual_truck' pk=truck.id %}" class="text-yellow-500 hover:text-yellow-700 mr-3">
+                                <i class="fas fa-edit"></i> Tahrirlash
+                            </a>
+                            <form action="{% url 'delete_manual_truck' pk=truck.id %}" method="post" class="inline" onsubmit="return confirm('Haqiqatan ham bu yuk mashinasini o\'chirmoqchimisiz?');">
+                                {% csrf_token %}
+                                <button type="submit" class="text-red-500 hover:text-red-700">
+                                    <i class="fas fa-trash"></i> O'chirish
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <div class="p-4 flex justify-between items-center">
+                <span class="text-sm text-gray-600 dark:text-gray-400">
+                    {{ trucks.paginator.count }} ta natijadan {{ trucks.start_index }} dan {{ trucks.end_index }} gachasi ko'rsatilmoqda
+                </span>
+                <div class="flex space-x-1">
+                    {% if trucks.has_previous %}
+                        <a href="?page={{ trucks.previous_page_number }}&search={{ search_query }}" class="p-2 w-10 h-10 text-sm rounded-md bg-gray-200 dark:bg-slate-700 hover:bg-gray-300 dark:hover:bg-slate-600 flex items-center justify-center">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    {% else %}
+                        <button class="p-2 w-10 h-10 text-sm rounded-md bg-gray-200 dark:bg-slate-700 disabled:opacity-50 flex items-center justify-center" disabled>
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                    {% endif %}
+
+                    {% for i in trucks.paginator.page_range %}
+                        {% if trucks.number == i %}
+                            <button class="p-2 w-10 h-10 text-sm rounded-md bg-blue-500 text-white flex items-center justify-center">{{ i }}</button>
+                        {% else %}
+                            <a href="?page={{ i }}&search={{ search_query }}" class="p-2 w-10 h-10 text-sm rounded-md bg-gray-200 dark:bg-slate-700 hover:bg-gray-300 dark:hover:bg-slate-600 flex items-center justify-center">
+                                {{ i }}
+                            </a>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if trucks.has_next %}
+                        <a href="?page={{ trucks.next_page_number }}&search={{ search_query }}" class="p-2 w-10 h-10 text-sm rounded-md bg-gray-200 dark:bg-slate-700 hover:bg-gray-300 dark:hover:bg-slate-600 flex items-center justify-center">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    {% else %}
+                        <button class="p-2 w-10 h-10 text-sm rounded-md bg-gray-200 dark:bg-slate-700 disabled:opacity-50 flex items-center justify-center" disabled>
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const statusToggles = document.querySelectorAll('.status-toggle');
+
+        statusToggles.forEach(toggle => {
+            toggle.addEventListener('click', function() {
+                const truckId = this.dataset.truckId;
+                const currentStatus = this.dataset.currentStatus;
+                const newStatus = currentStatus === 'AVAILABLE' ? 'BUSY' : 'AVAILABLE';
+
+                // Send PATCH request to API
+                fetch(`/api/manual-trucks/${truckId}/set-status/`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken') // Function to get CSRF token
+                    },
+                    body: JSON.stringify({ status: newStatus })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status) {
+                        // Update UI on success
+                        this.dataset.currentStatus = data.status;
+                        this.textContent = data.status === 'AVAILABLE' ? 'Bo\'sh' : 'Band';
+                        if (data.status === 'AVAILABLE') {
+                            this.classList.remove('bg-red-100', 'text-red-800', 'dark:bg-red-800', 'dark:text-red-100');
+                            this.classList.add('bg-green-100', 'text-green-800', 'dark:bg-green-800', 'dark:text-green-100');
+                        } else {
+                            this.classList.remove('bg-green-100', 'text-green-800', 'dark:bg-green-800', 'dark:text-green-100');
+                            this.classList.add('bg-red-100', 'text-red-800', 'dark:bg-red-800', 'dark:text-red-100');
+                        }
+                        console.log('Status updated successfully:', data);
+                    } else if (data.error) {
+                        alert('Xato: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error updating status:', error);
+                    alert('Holatni yangilashda xato yuz berdi.');
+                });
+            });
+        });
+
+        // Helper function to get CSRF token
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                    }
+            }
+            return cookieValue;
+        }
+    });
+</script>
+{% endblock content %}

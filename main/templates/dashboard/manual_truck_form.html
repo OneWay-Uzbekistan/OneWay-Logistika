@@ -1,0 +1,82 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}Yangi qo'lbola yuk mashinasi qo'shish{% endblock %}
+
+{% block content %}
+<main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+    <div class="container mx-auto max-w-4xl">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-3xl font-semibold text-gray-800 dark:text-white">Yangi qo'lbola yuk mashinasi</h2>
+            <a href="{% url 'manual_trucks_list' %}" class="text-sm bg-gray-200 dark:bg-slate-700 text-gray-800 dark:text-gray-200 py-2 px-4 rounded-md hover:bg-gray-300 dark:hover:bg-slate-600 transition-colors">
+                <i class="fas fa-arrow-left mr-2"></i> Orqaga
+            </a>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-8 rounded-lg shadow-lg">
+            <form method="post">
+                {% csrf_token %}
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                    <!-- Haydovchi ismi -->
+                    <div class="md:col-span-2">
+                        <label class="block text-gray-700 dark:text-gray-300 font-semibold mb-2" for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }}</label>
+                        {{ form.full_name }}
+                        {% if form.full_name.errors %}{% for error in form.full_name.errors %}<p class="text-red-500 text-xs italic mt-1">{{ error }}</p>{% endfor %}{% endif %}
+                    </div>
+
+                    <!-- Telefon raqami -->
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 font-semibold mb-2" for="{{ form.phone_number.id_for_label }}">{{ form.phone_number.label }}</label>
+                        {{ form.phone_number }}
+                        {% if form.phone_number.errors %}{% for error in form.phone_number.errors %}<p class="text-red-500 text-xs italic mt-1">{{ error }}</p>{% endfor %}{% endif %}
+                    </div>
+                    
+                    <!-- Manzil -->
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 font-semibold mb-2" for="{{ form.address.id_for_label }}">{{ form.address.label }}</label>
+                        {{ form.address }}
+                        {% if form.address.errors %}{% for error in form.address.errors %}<p class="text-red-500 text-xs italic mt-1">{{ error }}</p>{% endfor %}{% endif %}
+                    </div>
+
+                    <!-- Yuk mashina turi -->
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 font-semibold mb-2" for="{{ form.truck_type.id_for_label }}">{{ form.truck_type.label }}</label>
+                        {{ form.truck_type }}
+                        {% if form.truck_type.errors %}{% for error in form.truck_type.errors %}<p class="text-red-500 text-xs italic mt-1">{{ error }}</p>{% endfor %}{% endif %}
+                    </div>
+
+                    <!-- Sig'imi -->
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 font-semibold mb-2" for="{{ form.capacity.id_for_label }}">{{ form.capacity.label }}</label>
+                        {{ form.capacity }}
+                        {% if form.capacity.errors %}{% for error in form.capacity.errors %}<p class="text-red-500 text-xs italic mt-1">{{ error }}</p>{% endfor %}{% endif %}
+                    </div>
+
+                    <!-- Holati/Shartlari -->
+                    <div class="md:col-span-2">
+                        <label class="block text-gray-700 dark:text-gray-300 font-semibold mb-2" for="{{ form.conditions.id_for_label }}">{{ form.conditions.label }}</label>
+                        {{ form.conditions }}
+                        {% if form.conditions.errors %}{% for error in form.conditions.errors %}<p class="text-red-500 text-xs italic mt-1">{{ error }}</p>{% endfor %}{% endif %}
+                    </div>
+
+                    <!-- Status -->
+                    <div class="md:col-span-2">
+                        <label class="block text-gray-700 dark:text-gray-300 font-semibold mb-2" for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+                        {{ form.status }}
+                        {% if form.status.errors %}{% for error in form.status.errors %}<p class="text-red-500 text-xs italic mt-1">{{ error }}</p>{% endfor %}{% endif %}
+                    </div>
+                </div>
+                
+                <div class="flex justify-end items-center mt-8 pt-4 border-t dark:border-gray-700">
+                    <a href="{% url 'manual_trucks_list' %}" class="bg-gray-200 dark:bg-slate-700 text-gray-800 dark:text-gray-200 py-2 px-4 rounded-md hover:bg-gray-300 dark:hover:bg-slate-600 mr-3 transition-colors">
+                        Bekor qilish
+                    </a>
+                    <button type="submit" class="bg-blue-600 text-white py-2 px-5 rounded-md hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-save mr-2"></i>Saqlash
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+{% endblock content %}

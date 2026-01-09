@@ -1,4 +1,7 @@
 {% extends 'dashboard_base.html' %}
+{% load static %}
+{% load main_extras %}
+{% load humanize %}
 
 {% block title %}Hisobotlar{% endblock %}
 
@@ -8,44 +11,150 @@
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-3xl font-semibold text-gray-800 dark:text-white">Hisobotlar</h2>
             <div class="flex items-center space-x-4">
-                <div><label for="start-date" class="text-sm font-medium text-gray-600 dark:text-gray-300">Boshlanish sanasi:</label><input type="date" id="start-date" class="p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-700 text-gray-800 dark:text-gray-200"></div>
-                <div><label for="end-date" class="text-sm font-medium text-gray-600 dark:text-gray-300">Tugash sanasi:</label><input type="date" id="end-date" class="p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-700 text-gray-800 dark:text-gray-200"></div>
-                <button class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition-colors">Filtrlash</button>
-                <button class="bg-green-500 text-white py-2 px-4 rounded-md hover:bg-green-600 transition-colors flex items-center"><i class="fas fa-file-export mr-2"></i> Eksport</button>
+                <form id="filter-form" method="get" class="flex items-center space-x-4">
+                    <input type="hidden" name="chart_granularity" value="{{ active_granularity|default:'per_task' }}">
+                    <div>
+                        <label for="start-date" class="text-sm font-medium text-gray-600 dark:text-gray-300">Boshlanish sanasi:</label>
+                        <input type="date" id="start-date" name="start_date" class="p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-700 text-gray-800 dark:text-gray-200" value="{{ request.GET.start_date }}">
+                    </div>
+                    <div>
+                        <label for="end-date" class="text-sm font-medium text-gray-600 dark:text-gray-300">Tugash sanasi:</label>
+                        <input type="date" id="end-date" name="end_date" class="p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-700 text-gray-800 dark:text-gray-200" value="{{ request.GET.end_date }}">
+                    </div>
+                    <button id="filter-reports-btn" type="submit" class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition-colors">Filtrlash</button>
+                </form>
             </div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md"><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Jami Daromad</p><p class="text-3xl font-bold text-green-500">${{ total_revenue }}</p></div>
-            <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md"><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Jami Xarajatlar</p><p class="text-3xl font-bold text-red-500">${{ total_expenses }}</p></div>
-            <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md"><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Sof Foyda</p><p class="text-3xl font-bold text-blue-500">${{ net_profit }}</p></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md"><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Jami Aylanma</p><p class="text-3xl font-bold text-green-500"><span class="currency">{{ total_turnover|to_int|intcomma }}</span> so'm</p></div>
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md"><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Kompaniya Yalpi Ulushi</p><p class="text-3xl font-bold text-yellow-500"><span class="currency">{{ total_company_gross_revenue|to_int|intcomma }}</span> so'm</p></div>
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md"><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Dispatcher Maoshi</p><p class="text-3xl font-bold text-red-500"><span class="currency">{{ total_dispatcher_payout|to_int|intcomma }}</span> so'm</p></div>
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md"><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Kompaniya Sof Foydasi</p><p class="text-3xl font-bold text-blue-500"><span class="currency">{{ total_company_net_profit|to_int|intcomma }}</span> so'm</p></div>
             <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md"><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Bajarilgan Yuklar</p><p class="text-3xl font-bold text-gray-800 dark:text-gray-200">{{ completed_loads_count }}</p></div>
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md"><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Kompaniya Qarzoshligi</p><p class="text-3xl font-bold text-orange-500"><span class="currency">{{ total_unpaid_company_share|to_int|intcomma }}</span> so'm</p></div>
         </div>
         <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md mb-8">
-            <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4">Oylik daromad grafigi</h3><canvas id="revenueChart"></canvas>
+            <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4">Moliyaviy ko'rsatkichlar grafigi</h3>
+            <div class="flex items-center space-x-2 mb-4">
+                <a href="?chart_granularity=monthly&start_date={{ request.GET.start_date }}&end_date={{ request.GET.end_date }}" 
+                   class="px-3 py-1 text-sm font-medium rounded-md {% if active_granularity == 'monthly' %}bg-blue-600 text-white{% else %}bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-gray-300{% endif %}">
+                    Oylik
+                </a>
+                <a href="?chart_granularity=daily&start_date={{ request.GET.start_date }}&end_date={{ request.GET.end_date }}" 
+                   class="px-3 py-1 text-sm font-medium rounded-md {% if active_granularity == 'daily' %}bg-blue-600 text-white{% else %}bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-gray-300{% endif %}">
+                    Kunlik
+                </a>
+            </div>
+            <div class="h-96">
+                <canvas id="reportsChart"></canvas>
+            </div>
         </div>
         <div class="bg-white dark:bg-slate-900 rounded-lg shadow-md overflow-hidden">
             <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 p-6">Batafsil Hisobot</h3>
-            <table class="w-full text-left">
-                <thead class="bg-gray-50 dark:bg-slate-800">
-                    <tr>
-                        <th class="p-4 font-medium text-gray-600 dark:text-gray-300">ID</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Sana</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Haydovchi</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Mijoz</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Narx</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Xarajat</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Foyda</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for task in tasks %}
-                    <tr class="border-b dark:border-gray-700">
-                        <td class="p-4 text-gray-700 dark:text-gray-400">#{{ task.id }}</td>
-                        <td class="p-4 text-gray-700 dark:text-gray-400">{{ task.date|date:"d.m.Y" }}</td>
-                        <td class="p-4 text-gray-800 dark:text-gray-200">{% if task.truck and task.truck.driver_profile %}{{ task.truck.driver_profile.full_name }}{% else %}N/A{% endif %}</td>
-                        <td class="p-4 text-gray-800 dark:text-gray-200">{% if task.client %}{{ task.client.name }}{% else %}N/A{% endif %}</td>
-                        <td class="p-4 text-green-500">${{ task.load.price|floatformat:"2" }}</td>
-                        <td class="p-4 text-red-500">${{ task.expense|floatformat:"2" }}</td>
-                        <td class="p-4 text-blue-500">${{ task.profit|floatformat:"2" }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead class="bg-gray-50 dark:bg-slate-800">
+                        <tr>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">ID</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Sana</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Haydovchi</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Mijoz</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Jami (Aylanma)</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Kompaniya Yalpi Ulushi</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Kompaniya Sof Foydasi</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Dispatcher Maoshi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for task in tasks %}
+                        <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-800/50">
+                            <td class="p-4 text-gray-700 dark:text-gray-400">#{{ task.id }}</td>
+                            <td class="p-4 text-gray-700 dark:text-gray-400">{{ task.date|date:"d.m.Y" }}</td>
+                            <td class="p-4 text-gray-800 dark:text-gray-200">
+                                {% if task.truck and task.truck.driver_profile %}{{ task.truck.driver_profile.full_name }}{% else %}N/A{% endif %}
+                            </td>
+                            <td class="p-4 text-gray-800 dark:text-gray-200">
+                                {% if task.client %}{{ task.client.name }}{% else %}N/A{% endif %}
+                            </td>
+                            <td class="p-4 font-semibold text-green-600"><span class="currency">{{ task.price|to_int|intcomma }}</span> so'm</td>
+                            <td class="p-4 font-semibold text-blue-600"><span class="currency">{{ task.company_share|to_int|intcomma }}</span> so'm</td>
+                            <td class="p-4 font-semibold text-purple-600 dark:text-purple-400">
+                                <span class="currency">{{ task.company_net_profit|to_int|intcomma }}</span> so'm
+                            </td>
+                            <td class="p-4 font-semibold text-yellow-600"><span class="currency">{{ task.dispatcher_share|to_int|intcomma }}</span> so'm</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center p-8 text-gray-500">
+                                Tanlangan davr uchun bajarilgan yuklar topilmadi.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </main>
 {% endblock content %}
+
+{% block extra_js %}
+{{ block.super }}
+{{ chart_data|json_script:"chart-data" }}
+{% if profit_percentage %}{{ profit_percentage|json_script:"profit-percentage-data" }}{% endif %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    function initChart() {
+        const chartData = JSON.parse(document.getElementById('chart-data').textContent);
+        const activeGranularity = '{{ active_granularity }}';
+
+        if (window.myChart) {
+            window.myChart.destroy();
+        }
+
+        const ctx = document.getElementById('reportsChart').getContext('2d');
+        window.myChart = new Chart(ctx, {
+            type: activeGranularity === 'daily' ? 'line' : 'bar', // Daily: Line chart, Monthly: Bar chart
+            data: chartData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: value => new Intl.NumberFormat('uz-UZ').format(value) + ' so\'m'
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed.y !== null) {
+                                    label += new Intl.NumberFormat('uz-UZ', { style: 'currency', currency: 'UZS', minimumFractionDigits: 0 }).format(context.parsed.y);
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                },
+                hover: {
+                    mode: 'index',
+                    intersect: false
+                }
+            }
+        });
+    }
+
+    initChart();
+});
+</script>
+{% endblock extra_js %}

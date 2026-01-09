@@ -45,4 +45,24 @@ The backend is now fully capable of receiving and managing real-time location da
 
 ## 5. Production Considerations
 
-*   **Database**: The project is currently configured to use SQLite. While this is convenient for development, it is not recommended for production environments. For production, it is highly recommended to switch to a more robust database like PostgreSQL or MySQL.
+*   **Database**: The project is currently configured to use SQLite. While this is convenient for development, it is not recommended for production environments. For production, it is highly recommended to switch to a more robust database like PostgreSQL or MySQL.## 6. Refactoring from Real-time to HTTP Polling (December 2025)
+
+The location tracking mechanism was refactored to simplify the architecture and remove dependencies on real-time services like Firebase or MQTT.
+
+*   **Objective**: Replace the real-time push model with a simpler client-side polling model.
+
+*   **API Changes**:
+    *   **New Endpoint**: A new view get_all_locations was created and exposed at /api/all-locations/.
+    *   **Functionality**: This endpoint retrieves all DriverProfile objects that have valid location data (latitude and longitude are not null) and returns them as a JSON array.
+    *   **Authentication**: The endpoint's permission was initially set to IsAdminUser but later changed to AllowAny to simplify frontend development and bypass authentication issues during testing. For production, this should be revisited and secured.
+
+*   **Template Changes (map_content.html)**:
+    *   All Firebase and MQTT client-side libraries and related JavaScript code were removed.
+    *   A new JavaScript function, etchLocations, was implemented.
+    *   setInterval is now used to call etchLocations every 10 seconds.
+    *   The etchLocations function makes a GET request to the /api/all-locations/ endpoint and updates the Leaflet markers on the map with the received data.
+
+*   **Backend Dependencies**:
+    *   The channels dependency is no longer required for location tracking but remains in INSTALLED_APPS for now, as it might be used for other features.
+
+This change simplifies the overall system by centralizing the location logic into a standard RESTful pattern, making it easier to manage and debug, at the cost of true real-time updates.

@@ -1,0 +1,249 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Biriktirilgan yuklar{% endblock %}
+
+{% block content %}
+<main id="page-assigned-tasks" class="page-content flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+    <div class="container mx-auto">
+        {% csrf_token %}
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-3xl font-semibold text-gray-800 dark:text-white">Biriktirilgan yuklar</h2>
+            <form method="get" class="w-full sm:w-auto sm:max-w-xs">
+                <div class="relative">
+                    <input type="search" name="search" value="{{ search_query|default:'' }}"
+                           class="w-full p-2 pl-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
+                           placeholder="Qidiruv...">
+                    <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                        <i class="fas fa-search text-gray-500"></i>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        {% if messages %}
+            <div class="mb-4">
+                {% for message in messages %}
+                    <div class="p-3 rounded-md {% if message.tags == 'success' %}bg-green-100 text-green-800{% elif message.tags == 'error' %}bg-red-100 text-red-800{% else %}bg-blue-100 text-blue-800{% endif %}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if not assigned_tasks %}
+            <div class="bg-blue-100 border-l-4 border-blue-500 text-blue-700 p-4 mb-4" role="alert">
+                <p class="font-bold">Biriktirilgan yuklar topilmadi!</p>
+                <p>Hozirda yuk mashinalariga biriktirilgan yuklar mavjud emas.</p>
+            </div>
+        {% else %}
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" id="assigned-tasks-grid">
+                {% for task in assigned_tasks %}
+                <div id="task-card-{{ task.id }}" class="bg-white dark:bg-slate-900 rounded-lg shadow-lg overflow-hidden border-l-4 {% if task.status == 'CANCELLED_BY_DRIVER' %}border-red-500{% else %}border-green-500{% endif %} relative">
+                    <!-- Dispatcher Ribbon -->
+                    {% if task.created_by %}
+                    <div class="absolute top-0 left-0 bg-blue-500 text-white text-xs font-bold px-4 py-1 rounded-br-lg z-10">
+                        <i class="fas fa-user-tie mr-1"></i>
+                        <span>{{ task.created_by.full_name|default:task.created_by.username }}</span>
+                        <span class="ml-2 font-mono">{{ task.created_by.phone_number|default:'' }}</span>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="p-5 pt-8">
+                        <div class="flex justify-between items-start mb-3">
+                            <h3 class="text-xl font-bold text-gray-800 dark:text-white mt-2">Vazifa #{{ task.id }}</h3>
+                            {% if task.status == 'ASSIGNED' %}
+                                <span class="bg-green-200 text-green-800 text-xs font-semibold px-2.5 py-0.5 rounded-full dark:bg-green-900 dark:text-green-300">Biriktirildi ({{ task.created_at|date:"Y-m-d H:i" }})</span>
+                            {% elif task.status == 'CANCELLED_BY_DRIVER' %}
+                                <span class="bg-red-200 text-red-800 text-xs font-semibold px-2.5 py-0.5 rounded-full dark:bg-red-900 dark:text-red-300">Haydovchi bekor qildi</span>
+                            {% else %}
+                                <span class="bg-gray-200 text-gray-800 text-xs font-semibold px-2.5 py-0.5 rounded-full dark:bg-gray-700 dark:text-gray-300">{{ task.get_status_display }}</span>
+                            {% endif %}
+                        </div>
+
+                        <!-- Yuk ma'lumotlari -->
+                        <div class="mb-4">
+                            <p class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Yuk ma'lumotlari</p>
+                            <div class="mt-2 space-y-2 text-sm">
+                                <p><strong class="font-bold text-gray-800 dark:text-gray-200">Nomi:</strong> <span class="text-gray-600 dark:text-gray-400">{{ task.load.name }}</span></p>
+                                <p><strong class="font-bold text-gray-800 dark:text-gray-200">Marshrut:</strong> <span class="font-semibold text-blue-600 dark:text-blue-400">{{ task.load.adress_from }} &rarr; {{ task.load.adress_to }}</span></p>
+                                <p><strong class="font-bold text-gray-800 dark:text-gray-200">Hajmi:</strong> <span class="text-gray-600 dark:text-gray-400">{{ task.assigned_weight|floatformat:"2" }} {{ task.weight_unit }}</span></p>
+                            </div>
+                        </div>
+
+                        <!-- Mijoz ma'lumotlari -->
+                        <div class="mb-4">
+                            <p class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Mijoz (Yuk beruvchi)</p>
+                            <div class="mt-2 space-y-2 text-sm">
+                                {% if task.load.client %}
+                                <p><strong class="font-bold text-gray-800 dark:text-gray-200">Ismi:</strong> <span class="text-gray-600 dark:text-gray-400">{{ task.load.client.name }}</span></p>
+                                <p><strong class="font-bold text-gray-800 dark:text-gray-200">Telefoni:</strong> <span class="text-gray-600 dark:text-gray-400">{{ task.load.client.number }}</span></p>
+                                {% else %}
+                                <p class="text-gray-600 dark:text-gray-400">Mijoz ma'lumotlari mavjud emas</p>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Haydovchi ma'lumotlari -->
+                        <div>
+                            <p class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Haydovchi va Transport</p>
+                            <div class="mt-2 space-y-2 text-sm">
+                                {% if task.is_manual and task.manual_truck_details %}
+                                    <p><strong class="font-bold text-gray-800 dark:text-gray-200">Haydovchi:</strong> <span class="text-gray-600 dark:text-gray-400">{{ task.manual_truck_details.full_name }}</span></p>
+                                    <p><strong class="font-bold text-gray-800 dark:text-gray-200">Telefoni:</strong> <span class="text-gray-600 dark:text-gray-400">{{ task.manual_truck_details.phone_number }}</span></p>
+                                    <p><strong class="font-bold text-gray-800 dark:text-gray-200">Mashina:</strong> <span class="text-gray-600 dark:text-gray-400">{{ task.manual_truck_details.truck_type }}</span></p>
+                                    <p><strong class="font-bold text-gray-800 dark:text-gray-200">Holati:</strong> <span class="text-gray-600 dark:text-gray-400">{{ task.manual_truck_details.get_status_display }}</span></p>
+                                {% elif task.truck %}
+                                    <p><strong class="font-bold text-gray-800 dark:text-gray-200">Haydovchi:</strong> <span class="text-gray-600 dark:text-gray-400">{{ task.truck.driver_profile.full_name }}</span></p>
+                                    <p><strong class="font-bold text-gray-800 dark:text-gray-200">Telefoni:</strong> <span class="text-gray-600 dark:text-gray-400">{{ task.truck.driver_profile.phone_number }}</span></p>
+                                    <p><strong class="font-bold text-gray-800 dark:text-gray-200">Mashina:</strong> <span class="text-gray-600 dark:text-gray-400">{{ task.truck.vehicle_type }}</span></p>
+                                    <p><strong class="font-bold text-gray-800 dark:text-gray-200">Davlat raqami:</strong> <span class="font-mono text-gray-800 dark:text-gray-200">{{ task.truck.license_plate }}</span></p>
+                                {% else %}
+                                    <p class="text-gray-600 dark:text-gray-400">Yuk mashinasi ma'lumotlari mavjud emas</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="bg-gray-50 dark:bg-slate-800 p-4 flex items-center justify-end space-x-3">
+                        <form action="{% url 'unassign_task' task.id %}" method="post" class="inline">
+                            {% csrf_token %}
+                            <button type="submit" class="text-sm bg-red-500 text-white py-2 px-4 rounded-md hover:bg-red-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+                                    onclick="return confirm('Haqiqatan ham bu yukni bekor qilmoqchimisiz?');" {% if task.status == 'CANCELLED_BY_DRIVER' %}disabled{% endif %}>
+                                <i class="fas fa-times-circle mr-1"></i> Bekor qilish
+                            </button>
+                        </form>
+                        <form action="{% url 'complete_task' task.id %}" method="post" class="inline">
+                            {% csrf_token %}
+                            <button type="submit" class="text-sm bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed" {% if task.status == 'CANCELLED_BY_DRIVER' %}disabled{% endif %}>
+                                <i class="fas fa-check-double mr-1"></i> Yetkazildi
+                            </button>
+                        </form>
+                    </div>
+
+                    {% if task.status == 'CANCELLED_BY_DRIVER' %}
+                    <div class="cancellation-ribbon absolute inset-0 bg-red-500 bg-opacity-70 flex flex-col items-center justify-center text-white font-bold z-20">
+                        <p class="text-lg">Haydovchi tomonidan bekor qilindi</p>
+                        <button class="acknowledge-btn mt-4 bg-white text-red-600 py-2 px-4 rounded-md hover:bg-red-100 transition-colors" data-task-id="{{ task.id }}">
+                            Tushunarli
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+</main>
+{% endblock content %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const shippersSocket = new WebSocket(protocol + '//' + window.location.host + '/ws/shippers/');
+
+    shippersSocket.onopen = function(e) {
+        console.log("Assigned Tasks WebSocket connection established.");
+    };
+
+    shippersSocket.onclose = function(e) {
+        console.error('Assigned Tasks WebSocket connection closed unexpectedly.');
+    };
+
+    shippersSocket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        const taskId = data.task_id;
+        const card = document.getElementById(`task-card-${taskId}`);
+
+        if (!card) return;
+
+        switch (data.type) {
+            case 'load_cancelled_by_driver':
+                handleCancellation(card, taskId);
+                break;
+            
+            case 'cancellation_acknowledged':
+                card.style.transition = 'opacity 0.5s ease';
+                card.style.opacity = '0';
+                setTimeout(() => card.remove(), 500);
+                break;
+
+            case 'load_completed_by_driver':
+                card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                card.style.transform = 'scale(0.95)';
+                card.style.opacity = '0';
+                setTimeout(() => card.remove(), 500);
+                break;
+        }
+    };
+
+    function handleCancellation(card, taskId) {
+        // Prevent multiple ribbons
+        if (card.querySelector('.cancellation-ribbon')) return;
+
+        // 1. Create and append the ribbon overlay
+        const ribbon = document.createElement('div');
+        ribbon.className = 'cancellation-ribbon absolute inset-0 bg-red-500 bg-opacity-70 flex flex-col items-center justify-center text-white font-bold z-20';
+        
+        const ribbonText = document.createElement('p');
+        ribbonText.className = 'text-lg';
+        ribbonText.textContent = 'Haydovchi tomonidan bekor qilindi';
+        
+        const acknowledgeBtn = document.createElement('button');
+        acknowledgeBtn.className = 'acknowledge-btn mt-4 bg-white text-red-600 py-2 px-4 rounded-md hover:bg-red-100 transition-colors';
+        acknowledgeBtn.textContent = 'Tushunarli';
+        acknowledgeBtn.dataset.taskId = taskId;
+
+        ribbon.appendChild(ribbonText);
+        ribbon.appendChild(acknowledgeBtn);
+        card.appendChild(ribbon);
+
+        // 3. Disable existing action buttons
+        const actionButtons = card.querySelectorAll('.p-4.flex button');
+        actionButtons.forEach(btn => btn.disabled = true);
+    }
+
+    // --- Event Delegation for Acknowledge Buttons ---
+    const tasksGrid = document.getElementById('assigned-tasks-grid');
+    if (tasksGrid) {
+        tasksGrid.addEventListener('click', function(e) {
+            if (e.target && e.target.classList.contains('acknowledge-btn')) {
+                const button = e.target;
+                const taskId = button.dataset.taskId;
+                const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                
+                button.disabled = true;
+                button.textContent = 'Bajarilmoqda...';
+
+                fetch(`/api/tasks/${taskId}/acknowledge-cancellation/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrftoken,
+                    },
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok.');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Acknowledgement successful:', data);
+                    // The WebSocket message 'cancellation_acknowledged' will handle removing the card
+                })
+                .catch(error => {
+                    console.error('Error acknowledging cancellation:', error);
+                    alert('Xatolik yuz berdi. Iltimos, qaytadan urinib ko‘ring.');
+                    button.disabled = false;
+                    button.textContent = 'Tushunarli';
+                });
+            }
+        });
+    }
+});
+</script>
+{% endblock extra_js %}

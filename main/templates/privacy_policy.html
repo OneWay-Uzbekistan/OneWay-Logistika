@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="{{ lang_code }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% if lang_code == 'ru' %}
+    <title>Oneway Logistics - Политика Конфиденциальности</title>
+    {% elif lang_code == 'en' %}
+    <title>Oneway Logistics - Privacy Policy</title>
+    {% else %}
+    <title>Oneway Logistics - Maxfiylik Siyosati</title>
+    {% endif %}
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; line-height: 1.6; color: #333; max-width: 800px; margin: 0 auto; padding: clamp(10px, 5vw, 20px); background-color: #f9f9f9; }
+        h1, h2 { color: #222; }
+        h1 { border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .container { background: #fff; padding: clamp(15px, 6vw, 25px); border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .last-updated { color: #666; font-size: 0.9em; }
+        strong { color: #111; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; word-break: break-word; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .table-responsive { overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Russian -->
+        {% if lang_code == 'ru' %}
+            <h1>Политика Конфиденциальности для Oneway Logistics</h1>
+            <p class="last-updated">Последнее обновление: 04 января 2026 г.</p>
+            <h2>1. Введение</h2>
+            <p>Эта Политика Конфиденциальности объясняет, как Oneway Logistics ("Приложение") собирает, использует и защищает личные данные пользователей. Используя Приложение, вы соглашаетесь с практиками, описанными в этой политике.</p>
+            <h2>2. Собираемые Данные</h2>
+            <p>Для обеспечения функциональности приложения мы собираем следующие данные:</p>
+            <ul>
+                <li><strong>Регистрационные данные:</strong> Ваше полное имя и номер телефона.</li>
+                <li><strong>Данные о транспортном средстве:</strong> Госномер, тип и грузоподъемность вашего грузовика.</li>
+                <li><strong>Данные о местоположении (GPS):</strong> Ваше точное местоположение, когда приложение активно (на переднем плане) и когда оно работает в фоновом режиме.</li>
+            </ul>
+            <h2>3. Как Мы Используем Данные</h2>
+            <p>Собранные данные используются исключительно для повышения эффективности и безопасности процесса грузоперевозок:</p>
+            <ul>
+                <li><strong>Поиск и распределение заказов:</strong> Ваше местоположение используется для предложения ближайших к вам грузов.</li>
+                <li><strong>Диспетчерская служба:</strong> Диспетчеры видят ваше местоположение на карте для назначения заказов.</li>
+                <li><strong>Преимущества фонового отслеживания:</strong> Система предлагает вам новые заказы, как только вы освобождаетесь, сокращая простой. Это также позволяет отслеживать движение ценного груза для обеспечения безопасности.</li>
+            </ul>
+             <h2>4. Запрашиваемые Разрешения и их Назначение</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead><tr><th>Разрешение</th><th>Назначение</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>ACCESS_FINE_LOCATION</strong></td><td>Для отображения ближайших грузов и вашего местоположения на карте для диспетчера.</td></tr>
+                        <tr><td><strong>ACCESS_BACKGROUND_LOCATION</strong></td><td>Для обновления вашего местоположения, когда приложение работает в фоновом режиме, чтобы предлагать заказы и обеспечивать безопасность груза.</td></tr>
+                        <tr><td><strong>INTERNET</strong></td><td>Для обмена данными (местоположение, профиль, грузы) с нашим сервером.</td></tr>
+                        <tr><td><strong>POST_NOTIFICATIONS</strong></td><td>Для отправки уведомлений о новых заказах и важных системных сообщениях.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <h2>5. Передача Данных</h2>
+            <p><strong>Мы не продаем и не передаем ваши личные данные третьим лицам в коммерческих целях.</strong> Ваши данные видны только диспетчеру, ответственному за ваш заказ.</p>
+            <h2>6. Ваши Права и Выбор</h2>
+            <ul>
+                <li><strong>Управление разрешениями:</strong> Вы можете в любое время отозвать разрешение на доступ к местоположению в настройках телефона.</li>
+                <li><strong>Удаление приложения:</strong> Вы можете удалить приложение в любое время.</li>
+            </ul>
+
+        <!-- English -->
+        {% elif lang_code == 'en' %}
+            <h1>Privacy Policy for Oneway Logistics</h1>
+            <p class="last-updated">Last Updated: January 04, 2026</p>
+            <h2>1. Introduction</h2>
+            <p>This Privacy Policy explains how Oneway Logistics (the "App") collects, uses, and protects users' personal data. By using the App, you agree to the practices described in this policy.</p>
+            <h2>2. Data We Collect</h2>
+            <p>To provide the App's functionality, we collect the following data:</p>
+            <ul>
+                <li><strong>Registration Data:</strong> Your full name and phone number.</li>
+                <li><strong>Vehicle Data:</strong> The license plate, type, and capacity of your truck.</li>
+                <li><strong>Location Data (GPS):</strong> Your precise location when the app is in the foreground and when it is running in the background.</li>
+            </ul>
+            <h2>3. How We Use Data</h2>
+            <p>The collected data is used exclusively to make the freight process more efficient and secure:</p>
+            <ul>
+                <li><strong>Order Matching:</strong> Your location is used to offer you nearby available loads.</li>
+                <li><strong>Dispatch Service:</strong> Dispatchers see your location on a map to assign jobs.</li>
+                <li><strong>Benefits of Background Tracking:</strong> The system offers you new orders as soon as you are available, reducing idle time. It also allows for real-time tracking of valuable cargo for security purposes.</li>
+            </ul>
+            <h2>4. Required Permissions and Their Purpose</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead><tr><th>Permission</th><th>Purpose</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>ACCESS_FINE_LOCATION</strong></td><td>To show nearby loads and display your location to the dispatcher.</td></tr>
+                        <tr><td><strong>ACCESS_BACKGROUND_LOCATION</strong></td><td>To update your location while the app is in the background, allowing us to offer you jobs and ensure cargo security.</td></tr>
+                        <tr><td><strong>INTERNET</strong></td><td>To exchange all data (location, profile, loads) with our server.</td></tr>
+                        <tr><td><strong>POST_NOTIFICATIONS</strong></td><td>To send you notifications about new jobs and other important system messages.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <h2>5. Data Sharing</h2>
+            <p><strong>We do not sell or transfer your personal data to third parties for commercial purposes.</strong> Your data is only visible to the dispatcher responsible for your order.</p>
+            <h2>6. Your Rights and Choices</h2>
+            <ul>
+                <li><strong>Permission Management:</strong> You can revoke location permissions at any time in your phone's settings.</li>
+                <li><strong>App Deletion:</strong> You can uninstall the app at any time.</li>
+            </ul>
+
+        <!-- Uzbek (Cyrillic) -->
+        {% elif lang_code == 'cy' %}
+            <h1>Oneway Logistics учун Махфийлик Сиёсати</h1>
+            <p class="last-updated">Охирги янгиланиш: 2026-йил 04-январ</p>
+            <h2>1. Кириш</h2>
+            <p>"Oneway Logistics" ("биз", "бизнинг" ёки "Илова") жамоаси сизнинг шахсий маълумотларингиз махфийлигини ҳурмат қилади. Иловадан фойдаланиб, сиз ушбу сиёсатда баён этилган амалиётларга розилик билдирасиз.</p>
+            <h2>2. Биз Йиғадиган Маълумотлар</h2>
+            <p>Илованинг асосий функцияларини таъминлаш учун биз қуйидаги маълумотларни йиғамиз:</p>
+            <ul>
+                <li><strong>Рўйхатдан ўтиш маълумотлари:</strong> Сизнинг тўлиқ исмингиз ва телефон рақамингиз.</li>
+                <li><strong>Транспорт воситаси маълумотлари:</strong> Юк машинангизнинг давлат рақами, тури, сиғими.</li>
+                <li><strong>Жойлашув маълумотлари (GPS):</strong> Илова очиқ бўлганда ва фонда ишлаётганда.</li>
+            </ul>
+            <h2>3. Маълумотлардан Қандай Фойдаланамиз?</h2>
+            <p>Йиғилган маълумотлардан фақатгина юк ташиш жараёнини самарали ва хавфсиз қилиш учун фойдаланилади:</p>
+            <ul>
+                <li><strong>Буюртмаларни топиш:</strong> Жойлашувингиздан фойдаланиб, сизга яқин атрофдаги мавжуд юкларни таклиф қилиш.</li>
+                <li><strong>Диспетчерлик хизмати:</strong> Диспетчерлар сизнинг ўрнингизни харитада кўриши учун.</li>
+                <li><strong>Фонда кузатишнинг афзалликлари:</strong> Сиз бўшашингиз билан тизим дарҳол янги юк таклиф қилади. Бу юк хавфсизлигини таъминлаш учун ҳам керак.</li>
+            </ul>
+            <h2>4. Талаб Қилинадиган Рухсатлар ва Уларнинг Изоҳи</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead><tr><th>Рухсат</th><th>Нима учун керак?</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>ACCESS_FINE_LOCATION</strong></td><td>Сизга яқин атрофдаги юкларни ва сизнинг жойлашувингизни харитада кўрсатиш учун.</td></tr>
+                        <tr><td><strong>ACCESS_BACKGROUND_LOCATION</strong></td><td>Илова фонда ишлаётганда ҳам жойлашувингизни янгилаб туриш, янги буюртмалар таклиф қилиш ва юк хавфсизлигини таъминлаш учун.</td></tr>
+                        <tr><td><strong>INTERNET</strong></td><td>Барча маълумотларни бизнинг серверимиз билан хавфсиз тарзда алмашиш учун.</td></tr>
+                        <tr><td><strong>POST_NOTIFICATIONS</strong></td><td>Сизга янги юк тайинлангани ҳақида ва бошқа муҳим хабарлар юбориш учун.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <h2>5. Маълумотларни Бошқа томонга ўтказиш</h2>
+            <p><strong>Биз сизнинг шахсий маълумотларингизни сотмаймиз.</strong> Маълумотларингиз фақат буюртмангизга масъул бўлган диспетчерга кўрсатилади.</p>
+            <h2>6. Сизнинг Ҳуқуқларингиз ва Танловингиз</h2>
+            <ul>
+                <li><strong>Рухсатларни Бошқариш:</strong> Сиз жойлашув рухсатини исталган вақтда телефонингиз созламалари орқали бекор қилишингиз мумкин.</li>
+                <li><strong>Иловани Ўчириш:</strong> Сиз иловани исталган вақтда ўчириб юборишингиз мумкин.</li>
+            </ul>
+
+        <!-- Uzbek (Latin) - Default -->
+        {% else %}
+            <h1>Oneway Logistics uchun Maxfiylik Siyosati</h1>
+            <p class="last-updated">Oxirgi yangilanish: 2026-yil 04-yanvar</p>
+            <h2>1. Kirish</h2>
+            <p>"Oneway Logistics" ("biz", "bizning" yoki "Ilova") jamoasi sizning shaxsiy ma'lumotlaringiz maxfiyligini hurmat qiladi. Ushbu Maxfiylik siyosati bizning mobil ilovamiz orqali qanday ma'lumotlarni yig'ishimiz, ulardan nima maqsadda foydalanishimiz va ularni qanday himoya qilishimiz haqida batafsil ma'lumot beradi. Ilovamizdan foydalanib, siz ushbu siyosat shartlariga rozilik bildirasiz.</p>
+            <h2>2. Biz Yig'adigan Ma'lumotlar Turlari</h2>
+            <p>Ilovamizning to'liq funksionalligini ta'minlash uchun biz quyidagi ma'lumotlarni so'raymiz va yig'amiz:</p>
+            <ul>
+                <li><strong>Ro'yxatdan o'tish ma'lumotlari:</strong> Sizning to'liq ismingiz va telefon raqamingiz.</li>
+                <li><strong>Transport vositasi ma'lumotlari:</strong> Yuk mashinangizning davlat raqami, transport turi, yuk ko'tarish sig'imi va maxsus shartlari.</li>
+                <li><strong>Joylashuv haqidagi ma'lumotlar (Aniq GPS koordinatalari):</strong> Ilova ochiq bo'lganda (Foreground) va ilova yopiq yoki fonda ishlayotganda (Background).</li>
+            </ul>
+            <h2>3. Nima Uchun Ma'lumotlarni Yig'amiz va Qanday Foydalanamiz?</h2>
+            <p>Yig'ilgan ma'lumotlardan faqatgina yuk tashish jarayonini samarali va xavfsiz qilish uchun foydalaniladi:</p>
+            <ul>
+                <li><strong>Buyurtmalarni Topish va Taqsimlash:</strong> Joylashuvingizdan foydalanib, sizga yaqin atrofdagi mavjud yuklarni taklif qilish.</li>
+                <li><strong>Dispetcherlik Xizmati:</strong> Dispetcherlar sizning va yuk mashinangizning o'rnini xaritada ko'rishi, sizga eng qulay yukni taklif qilishi va biriktirishi uchun.</li>
+                <li><strong>Fonda Joylashuvni Kuzatishning Afzalliklari:</strong> Samaradorlik (Siz bo'shashingiz bilan tizim darhol yangi yuk taklif qiladi), Xavfsizlik (Yukning harakatini real vaqt rejimida kuzatish), va Barqarorlik (Ilovadan chiqib ketganda ham aloqa uzilmaydi).</li>
+                <li><strong>Muloqot:</strong> Dispetcherlar yuk bilan bog'liq masalalarda siz bilan telefon raqamingiz orqali bog'lanishi uchun.</li>
+            </ul>
+            <h2>4. Talab Qilinadigan Ruxsatlar va Ularning Izohi</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead><tr><th>Ruxsat (Permission)</th><th>Nima uchun kerak?</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>ACCESS_FINE_LOCATION</strong></td><td>Sizga yaqin atrofdagi yuklarni ko'rsatish va dispetcherga sizning aniq joylashuvingizni xaritada ko'rsatish uchun.</td></tr>
+                        <tr><td><strong>ACCESS_BACKGROUND_LOCATION</strong></td><td>Ilova yopiq yoki fonda ishlayotganida ham joylashuvingizni yangilab turish, bu esa sizga doimiy ravishda yangi buyurtmalar taklif qilish va yuk xavfsizligini ta'minlash imkonini beradi.</td></tr>
+                        <tr><td><strong>INTERNET</strong></td><td>Barcha ma'lumotlarni (joylashuv, profil, yuklar) bizning serverimiz bilan xavfsiz tarzda almashish uchun.</td></tr>
+                        <tr><td><strong>POST_NOTIFICATIONS</strong></td><td>Sizga yangi yuk tayinlangani, vazifa o'zgarishlari yoki tizimdan boshqa muhim xabarlar haqida bildirishnomalar yuborish uchun.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <h2>5. Ma'lumotlarni Boshqa Tomonga O'tkazish</h2>
+            <p><strong>Biz sizning shaxsiy ma'lumotlaringizni hech kimga sotmaymiz yoki uchinchi shaxslarga tijoriy maqsadlarda bermaymiz.</strong> Ma'lumotlaringiz faqat yukka mas'ul bo'lgan dispetcherga ko'rsatiladi.</p>
+            <h2>6. Sizning Huquqlaringiz va Tanlovingiz</h2>
+            <ul>
+                <li><strong>Ruxsatlarni Boshqarish:</strong> Siz joylashuv ma’lumotlaringizni istalgan vaqtda o‘chirish yoki telefoningiz sozlamalari orqali ruxsatni bekor qilish imkoniga egasiz.</li>
+                <li><strong>Ilovani O'chirish:</strong> Siz istalgan vaqtda ilovani telefoningizdan o'chirib yuborishingiz mumkin.</li>
+            </ul>
+        {% endif %}
+    </div>
+</body>
+</html>

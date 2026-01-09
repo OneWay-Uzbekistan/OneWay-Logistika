@@ -1,0 +1,165 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Ishchilarni Boshqarish{% endblock %}
+
+{% block content %}
+<main class="page-content flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+    <div class="container mx-auto">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-3xl font-semibold text-gray-800 dark:text-white">Ishchilar Ro'yxati</h2>
+            <button id="open-add-worker-modal" class="bg-green-500 text-white py-2 px-4 rounded-md hover:bg-green-600 transition-colors flex items-center">
+                <i class="fas fa-plus mr-2"></i> Yangi Ishchi Qo'shish
+            </button>
+        </div>
+
+        {% if messages %}
+            <div class="mb-4">
+                {% for message in messages %}
+                    <div class="p-3 rounded-md {% if message.tags == 'success' %}bg-green-100 text-green-800{% elif message.tags == 'error' %}bg-red-100 text-red-800{% else %}bg-blue-100 text-blue-800{% endif %}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead class="bg-gray-50 dark:bg-slate-800">
+                        <tr>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">ID</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">To'liq Ism</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Email</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Rol</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Holati</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300 text-center">Amallar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for worker in workers %}
+                        <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-800">
+                            <td class="p-4 text-gray-700 dark:text-gray-400">#{{ worker.id }}</td>
+                            <td class="p-4 text-gray-800 dark:text-gray-200">
+                                <div class="flex items-center">
+                                    {% if worker.profile_picture %}
+                                        <img src="{{ worker.profile_picture.url }}" alt="{{ worker.full_name }}" class="w-10 h-10 rounded-full mr-3 object-cover">
+                                    {% else %}
+                                        <div class="w-10 h-10 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center mr-3">
+                                            <i class="fas fa-user text-gray-500"></i>
+                                        </div>
+                                    {% endif %}
+                                    <div>
+                                        <p class="font-semibold">{{ worker.full_name|default:worker.username }}</p>
+                                        <p class="text-sm text-gray-500">{{ worker.email }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="p-4 text-gray-700 dark:text-gray-400">{{ worker.email }}</td>
+                            <td class="p-4 text-gray-700 dark:text-gray-400">
+                                <span class="px-2 py-1 text-xs font-semibold rounded-full 
+                                    {% if worker.role == 'DISPATCHER' %}bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100
+                                    {% elif worker.role == 'LOAD_FINDER' %}bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100
+                                    {% else %}bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200{% endif %}">
+                                    {{ worker.get_role_display }}
+                                </span>
+                            </td>
+                            <td class="p-4 text-gray-700 dark:text-gray-400">
+                                {% if worker.is_active %}
+                                    <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">Faol</span>
+                                {% else %}
+                                    <span class="px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100">Nofaol</span>
+                                {% endif %}
+                            </td>
+                            <td class="p-4 text-center whitespace-nowrap">
+                                {% if worker.is_active %}
+                                    <a href="{% url 'edit_worker' worker.pk %}" class="text-blue-500 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 mr-2">
+                                        <i class="fas fa-edit"></i> Tahrirlash
+                                    </a>
+                                    <form action="{% url 'delete_worker' worker.pk %}" method="post" class="inline" onsubmit="return confirm('Haqiqatan ham bu ishchini o\'chirmoqchimisiz? U nofaol holatga o\'tkaziladi.');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">
+                                            <i class="fas fa-trash-alt"></i> Nofaol qilish
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <form action="{% url 'activate_worker' worker.pk %}" method="post" class="inline" onsubmit="return confirm('Haqiqatan ham bu ishchini faollashtirmoqchimisiz?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="text-green-500 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300 mr-2">
+                                            <i class="fas fa-check-circle"></i> Faollashtirish
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="p-4 text-center text-gray-500 dark:text-gray-400">
+                                Ishchilar topilmadi.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Add Worker Modal -->
+<div id="add-worker-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-70 overflow-y-auto h-full w-full z-50">
+    <div class="relative top-10 mx-auto p-6 border w-full max-w-2xl shadow-lg rounded-md bg-white dark:bg-slate-900">
+        <div class="flex justify-between items-center pb-3 border-b dark:border-gray-700">
+            <h3 class="text-2xl font-semibold text-gray-800 dark:text-white">Yangi Ishchi Qo'shish</h3>
+            <button id="close-add-worker-modal" class="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white text-3xl">&times;</button>
+        </div>
+        <div class="mt-5">
+            <form method="post" action="{% url 'workers_list' %}">
+                {% csrf_token %}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {% for field in form %}
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}
+                                {% for error in field.errors %}
+                                    <p class="text-red-500 text-xs italic">{{ error }}</p>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="flex justify-end items-center mt-8 pt-4 border-t dark:border-gray-700">
+                    <button id="cancel-add-worker-modal" type="button" class="bg-gray-200 dark:bg-slate-700 text-gray-800 dark:text-gray-200 py-2 px-4 rounded-md hover:bg-gray-300 dark:hover:bg-slate-600 mr-3">Bekor qilish</button>
+                    <button type="submit" class="bg-green-500 text-white py-2 px-4 rounded-md hover:bg-green-600">Saqlash</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock content %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const addWorkerModal = document.getElementById('add-worker-modal');
+    const openAddWorkerModalBtn = document.getElementById('open-add-worker-modal');
+    const closeAddWorkerModalBtn = document.getElementById('close-add-worker-modal');
+    const cancelAddWorkerModalBtn = document.getElementById('cancel-add-worker-modal');
+
+    if (addWorkerModal) {
+        openAddWorkerModalBtn.addEventListener('click', () => {
+            addWorkerModal.classList.remove('hidden');
+        });
+        closeAddWorkerModalBtn.addEventListener('click', () => {
+            addWorkerModal.classList.add('hidden');
+        });
+        cancelAddWorkerModalBtn.addEventListener('click', () => {
+            addWorkerModal.classList.add('hidden');
+        });
+    }
+});
+</script>
+{% endblock extra_js %}

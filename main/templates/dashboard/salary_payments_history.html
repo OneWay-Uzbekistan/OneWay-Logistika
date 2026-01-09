@@ -1,0 +1,47 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Maosh To'lovlari Tarixi{% endblock %}
+
+{% block content %}
+<main class="page-content flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+    <div class="container mx-auto">
+        <h2 class="text-3xl font-semibold text-gray-800 dark:text-white mb-6">Maosh To'lovlari Tarixi</h2>
+
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead class="bg-gray-50 dark:bg-slate-800">
+                        <tr>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">ID</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Dispatcher</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Davr</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Summa</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">To'langan Sana</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">To'lagan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in payments %}
+                        <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-800">
+                            <td class="p-4 text-gray-700 dark:text-gray-400">#{{ payment.id }}</td>
+                            <td class="p-4 text-gray-800 dark:text-gray-200">{{ payment.dispatcher.full_name|default:payment.dispatcher.username }}</td>
+                            <td class="p-4 text-gray-700 dark:text-gray-400">{{ payment.start_date|date:"Y-m-d" }} - {{ payment.end_date|date:"Y-m-d" }}</td>
+                            <td class="p-4 font-semibold text-green-600 dark:text-green-400">{{ payment.total_amount|floatformat:"0" }} so'm</td>
+                            <td class="p-4 text-gray-700 dark:text-gray-400">{{ payment.paid_at|date:"Y-m-d H:i" }}</td>
+                            <td class="p-4 text-gray-700 dark:text-gray-400">{{ payment.paid_by.full_name|default:payment.paid_by.username }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="p-4 text-center text-gray-500 dark:text-gray-400">
+                                To'lovlar tarixi bo'sh.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock content %}

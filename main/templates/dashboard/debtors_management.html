@@ -1,0 +1,170 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+{% load humanize %}
+{% load main_extras %}
+
+{% block title %}Qarzdorlikni Boshqarish{% endblock %}
+
+{% block content %}
+<main class="page-content flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+    <div class="container mx-auto">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
+            <h2 class="text-3xl font-semibold text-gray-800 dark:text-white">Qarzdorlikni Boshqarish</h2>
+            <form method="get" class="mt-4 sm:mt-0 w-full sm:w-auto sm:max-w-xs">
+                <div class="relative">
+                    <input type="search" name="search" value="{{ search_query|default:'' }}"
+                           class="w-full p-2 pl-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
+                           placeholder="Qidiruv...">
+                    <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                        <i class="fas fa-search text-gray-500"></i>
+                    </div>
+                </div>
+            </form>
+        </div>
+        
+        {% if messages %}
+            <div class="mb-4">
+                {% for message in messages %}
+                    <div class="p-3 rounded-md {% if message.tags == 'success' %}bg-green-100 text-green-800{% elif message.tags == 'error' %}bg-red-100 text-red-800{% elif message.tags == 'info' %}bg-blue-100 text-blue-800{% elif message.tags == 'warning' %}bg-yellow-100 text-yellow-800{% endif %}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Tabs -->
+        <div class="mb-4 border-b border-gray-200 dark:border-gray-700">
+            <ul class="flex flex-wrap -mb-px text-sm font-medium text-center" id="debtorsTab" data-tabs-toggle="#debtorsTabContent" role="tablist">
+                <li class="mr-2" role="presentation">
+                    <a href="#debtors" class="inline-block p-4 border-b-2 rounded-t-lg" id="debtors-tab" data-tabs-target="#debtors" type="button" role="tab" aria-controls="debtors" aria-selected="true">
+                        Qarzdorlar ({{ debtors_count }})
+                    </a>
+                </li>
+                <li class="mr-2" role="presentation">
+                    <a href="#unpaid" class="inline-block p-4 border-b-2 rounded-t-lg" id="unpaid-tab" data-tabs-target="#unpaid" type="button" role="tab" aria-controls="unpaid" aria-selected="false">
+                        To'lanmaganlar ({{ unpaid_count }})
+                    </a>
+                </li>
+            </ul>
+        </div>
+        <div id="debtorsTabContent">
+            <!-- Debtors Tab -->
+            <div class="hidden p-4 rounded-lg bg-gray-50 dark:bg-gray-800" id="debtors" role="tabpanel" aria-labelledby="debtors-tab">
+                <div class="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg mb-4">
+                    <p class="font-bold text-red-800 dark:text-red-300">Jami qarz (Kompaniya ulushi): <span class="text-xl">{{ debtors_total_share|to_int|intcomma }} so'm</span></p>
+                </div>
+                {% if not debtor_tasks %}
+                    <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4" role="alert">
+                        <p>Qarzdorlar mavjud emas!</p>
+                    </div>
+                {% else %}
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {% for task in debtor_tasks %}
+                        {% include 'dashboard/_task_card.html' with task=task card_type='debtor' %}
+                    {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+            <!-- Unpaid Tab -->
+            <div class="hidden p-4 rounded-lg bg-gray-50 dark:bg-gray-800" id="unpaid" role="tabpanel" aria-labelledby="unpaid-tab">
+                <div class="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg mb-4">
+                    <p class="font-bold text-yellow-800 dark:text-yellow-300">Jami hisobdan chiqarilgan (Kompaniya ulushi): <span class="text-xl">{{ unpaid_total_share|to_int|intcomma }} so'm</span></p>
+                </div>
+                {% if not unpaid_tasks %}
+                     <div class="bg-blue-100 border-l-4 border-blue-500 text-blue-700 p-4" role="alert">
+                        <p>"To'lanmagan" deb belgilangan vazifalar mavjud emas.</p>
+                    </div>
+                {% else %}
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {% for task in unpaid_tasks %}
+                            {% include 'dashboard/_task_card.html' with task=task card_type='unpaid' %}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Modal for "Not Paid" confirmation -->
+<div id="unpaid-modal" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-modal md:h-full">
+    <div class="relative p-4 w-full max-w-md max-h-full">
+        <div class="relative bg-white rounded-lg shadow dark:bg-gray-700">
+            <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm p-1.5 ml-auto inline-flex items-center dark:hover:bg-gray-800 dark:hover:text-white" data-modal-hide="unpaid-modal">
+                <svg aria-hidden="true" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                <span class="sr-only">Close modal</span>
+            </button>
+            <div class="p-6 text-center">
+                <svg aria-hidden="true" class="mx-auto mb-4 text-gray-400 w-14 h-14 dark:text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <h3 class="mb-5 text-lg font-normal text-gray-500 dark:text-gray-400" id="unpaid-modal-text">Bu vazifani "To'lanmagan" deb belgilamoqchimisiz?</h3>
+                <form id="unpaid-form" action="" method="post">
+                    {% csrf_token %}
+                    <div class="mb-4">
+                        <label class="inline-flex items-center">
+                            <input type="checkbox" name="block_driver" class="form-checkbox h-5 w-5 text-red-600">
+                            <span class="ml-2 text-gray-700 dark:text-gray-300">Haydovchi bloklansinmi?</span>
+                        </label>
+                    </div>
+                    <button type="submit" class="text-white bg-red-600 hover:bg-red-800 focus:ring-4 focus:outline-none focus:ring-red-300 dark:focus:ring-red-800 font-medium rounded-lg text-sm inline-flex items-center px-5 py-2.5 text-center mr-2">
+                        Ha, tasdiqlayman
+                    </button>
+                    <button id="cancel-unpaid-modal-btn" data-modal-hide="unpaid-modal" type="button" class="text-gray-500 bg-white hover:bg-gray-100 focus:ring-4 focus:outline-none focus:ring-gray-200 rounded-lg border border-gray-200 text-sm font-medium px-5 py-2.5 hover:text-gray-900 focus:z-10 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-500 dark:hover:text-white dark:hover:bg-gray-600 dark:focus:ring-gray-600">
+                        Yo'q, bekor qilish
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/1.6.5/flowbite.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tabElements = [
+        { id: 'debtors', triggerEl: document.querySelector('#debtors-tab'), targetEl: document.querySelector('#debtors') },
+        { id: 'unpaid', triggerEl: document.querySelector('#unpaid-tab'), targetEl: document.querySelector('#unpaid') }
+    ];
+    const options = {
+        defaultTabId: 'debtors',
+        activeClasses: 'text-blue-600 border-b-2 border-blue-600 dark:text-blue-500 dark:border-blue-500',
+        inactiveClasses: 'text-gray-500 border-transparent hover:text-gray-600 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300',
+        onShow: (tabs, tab) => {
+            // Update URL hash without jumping
+            history.pushState(null, null, '#' + tab.id);
+        }
+    };
+    const tabs = new Tabs(tabElements, options);
+
+    // Show tab based on hash on page load
+    const hash = window.location.hash.substr(1);
+    if (hash) {
+        tabs.show(hash);
+    }
+
+    // Modal logic
+    const unpaidModalEl = document.getElementById('unpaid-modal');
+    if (unpaidModalEl) {
+        const unpaidModal = new Modal(unpaidModalEl);
+        document.querySelectorAll('.unpaid-btn').forEach(button => {
+            button.addEventListener('click', function(event) {
+                event.preventDefault();
+                const form = document.getElementById('unpaid-form');
+                form.action = this.href; // Correctly use the href from the link
+                unpaidModal.show();
+            });
+        });
+
+        // Add explicit hide logic for the cancel button
+        const cancelBtn = document.getElementById('cancel-unpaid-modal-btn');
+        if (cancelBtn) {
+            cancelBtn.addEventListener('click', function() {
+                unpaidModal.hide();
+            });
+        }
+    }
+});
+</script>
+{% endblock %}

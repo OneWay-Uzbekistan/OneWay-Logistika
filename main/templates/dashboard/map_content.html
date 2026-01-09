@@ -1,12 +1,102 @@
 {% extends 'dashboard_base.html' %}
+{% load static %}
 
 {% block title %}Xarita{% endblock %}
 
 {% block content %}
 <main id="page-map" class="page-content flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
     <div class="container mx-auto">
-        <h2 class="text-3xl font-semibold text-gray-800 dark:text-white mb-6">Interaktiv xarita</h2>
-        <div id="leaflet-map" class="h-[600px] w-full rounded-lg shadow-md z-0"></div>
+        <h2 class="text-3xl font-semibold text-gray-800 dark:text-white mb-4">Mavjud yuk mashinalari xaritasi</h2>
+
+        <!-- Search Bar -->
+        <div class="mb-4 flex">
+            <input type="text" id="location-search-input" placeholder="Manzilni qidiring (masalan, Farg'ona, Quva)..." class="flex-grow p-2 border rounded-l-md dark:bg-slate-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button id="location-search-btn" class="bg-blue-500 text-white py-2 px-4 rounded-r-md hover:bg-blue-600">
+                <i class="fas fa-search"></i> Qidirish
+            </button>
+        </div>
+        
+        <div id="main-map" class="h-[75vh] w-full rounded-lg shadow-md z-0"></div>
     </div>
 </main>
 {% endblock content %}
+
+{% block extra_js %}
+    {{ block.super }}
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Define the callback for the main map. It just binds a popup.
+            const mainMapMarkerClick = function(marker) {
+                const group = marker.options.truck_group || [];
+                let popupContent = `<div style="max-height: 200px; overflow-y: auto; padding-right: 10px;"><b>Bu joyda ${group.length} ta mashina:</b><hr style="margin: 5px 0;">`;
+                group.forEach(truck => {
+                    popupContent += `
+                        <div style="margin-bottom: 10px;">
+                            <b>Haydovchi: ${truck.driver_profile_full_name || 'N/A'}</b><br>
+                            ${truck.vehicle_type || 'N/A'}(${truck.license_plate})<br>
+                            Sig'imi: ${truck.capacity || 'N/A'}<br>
+                            Telefon: ${truck.driver_profile_phone_number || 'N/A'}<br>
+                            Holati: ${truck.is_active ? "<span style='color: #22C55E;'>Bo'sh</span>" : "<span style='color: #F87171;'>Band</span>"}<br>
+                        </div>
+                    `;
+                });
+                popupContent += `</div>`;
+                marker.bindPopup(popupContent);
+            };
+
+            // Initialize the main map using the shared function
+            const mainMap = initializeClusteredMap('main-map', '/api/trucks/', mainMapMarkerClick);
+
+            // --- Location Search Logic (kept separate as it's specific to this page) ---
+            const searchInput = document.getElementById('location-search-input');
+            const searchBtn = document.getElementById('location-search-btn');
+            let boundaryLayer = L.layerGroup().addTo(mainMap);
+
+            function handleLocationSearch() {
+                const query = searchInput.value;
+                if (!query) return;
+
+                searchBtn.disabled = true;
+                searchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                
+                const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&polygon_geojson=1&countrycodes=uz`;
+
+                fetch(url)
+                    .then(response => response.json())
+                    .then(data => {
+                        boundaryLayer.clearLayers();
+                        if (data && data.length > 0) {
+                            const result = data[0];
+                            const bounds = L.latLngBounds([
+                                [parseFloat(result.boundingbox[0]), parseFloat(result.boundingbox[2])],
+                                [parseFloat(result.boundingbox[1]), parseFloat(result.boundingbox[3])]
+                            ]);
+                            mainMap.fitBounds(bounds);
+                            if (result.geojson) {
+                                boundaryLayer.addLayer(L.geoJSON(result.geojson, {
+                                    style: { color: "#ff0000", weight: 2, opacity: 0.8, fillOpacity: 0.1 }
+                                }));
+                            }
+                        } else {
+                            alert("Manzil topilmadi.");
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error fetching geocoding data:', error);
+                        alert("Manzilni qidirishda xato yuz berdi.");
+                    })
+                    .finally(() => {
+                        searchBtn.disabled = false;
+                        searchBtn.innerHTML = '<i class="fas fa-search"></i> Qidirish';
+                    });
+            }
+
+            searchBtn.addEventListener('click', handleLocationSearch);
+            searchInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    handleLocationSearch();
+                }
+            });
+        });
+    </script>
+{% endblock extra_js %}

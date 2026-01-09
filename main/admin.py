@@ -13,7 +13,7 @@ class TaskAdmin(admin.ModelAdmin):
     search_fields = ('truck__license_plate', 'client__name', 'load__name')
 
 class LoadAdmin(admin.ModelAdmin):
-    list_display = ('name', 'client', 'price', 'weight', 'required_vehicle')
+    list_display = ('name', 'client', 'price', 'weight_description', 'total_weight', 'remaining_weight', 'weight_unit', 'required_vehicle')
     search_fields = ('name', 'client__name')
 
 class ClientAdmin(admin.ModelAdmin):

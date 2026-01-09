@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Chek #{{ task.id }}{% endblock %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+    @media print {
+        body * {
+            visibility: hidden;
+        }
+        #check-container, #check-container * {
+            visibility: visible;
+        }
+        #check-container {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+        }
+        @page {
+            size: A5;
+            margin: 0;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block body_content %}
+<div class="bg-gray-100 flex items-center justify-center min-h-screen">
+    <div id="check-container" class="w-full max-w-3xl bg-white shadow-2xl rounded-lg p-8">
+        <header class="flex justify-between items-center pb-6 border-b-2 border-gray-200">
+            <div>
+                <h1 class="text-4xl font-bold text-gray-800">ONE WAY LOGISTICS</h1>
+                <p class="text-gray-500">Bajarilgan ish uchun chek</p>
+            </div>
+            <div class="text-right">
+                <h2 class="text-2xl font-semibold text-gray-700">Chek #{{ task.id }}</h2>
+                <p class="text-gray-500">Sana: {{ task.date|date:"d-m-Y" }}</p>
+            </div>
+        </header>
+
+        <section class="mt-8 grid grid-cols-2 gap-8">
+            <div>
+                <h3 class="text-lg font-semibold text-gray-600 border-b border-gray-300 pb-2 mb-3">Mijoz (Yuk beruvchi)</h3>
+                <p><strong>Ismi:</strong> <span class="text-gray-800">{{ task.load.client.name|default:'N/A' }}</span></p>
+                <p><strong>Telefon:</strong> <span class="text-gray-800">{{ task.load.client.number|default:'N/A' }}</span></p>
+            </div>
+            <div>
+                <h3 class="text-lg font-semibold text-gray-600 border-b border-gray-300 pb-2 mb-3">Haydovchi va Transport</h3>
+                <p><strong>Haydovchi:</strong> <span class="text-gray-800">{% if task.is_manual and task.manual_truck_details %}{{ task.manual_truck_details.full_name }}{% elif task.truck %}{{ task.truck.driver_profile.full_name|default:'N/A' }}{% else %}N/A{% endif %}</span></p>
+                <p><strong>Telefon:</strong> <span class="text-gray-800">{% if task.is_manual and task.manual_truck_details %}{{ task.manual_truck_details.phone_number }}{% elif task.truck %}{{ task.truck.driver_profile.phone_number|default:'N/A' }}{% else %}N/A{% endif %}</span></p>
+                <p><strong>Mashina:</strong> <span class="text-gray-800 font-mono">{% if task.is_manual and task.manual_truck_details %}{{ task.manual_truck_details.license_plate|default:'N/A' }}{% elif task.truck %}{{ task.truck.license_plate|default:'N/A' }}{% else %}N/A{% endif %}</span></p>
+            </div>
+        </section>
+
+        <section class="mt-8">
+            <h3 class="text-lg font-semibold text-gray-600 border-b border-gray-300 pb-2 mb-3">Yuk va Marshrut</h3>
+            <div class="grid grid-cols-3 gap-4">
+                <div>
+                    <p><strong>Nomi:</strong> <span class="text-gray-800">{{ task.load.name|default:'N/A' }}</span></p>
+                </div>
+                <div>
+                    <p><strong>Hajmi:</strong> <span class="text-gray-800">{{ task.load.weight|default:'N/A' }}</span></p>
+                </div>
+                <div>
+                    <p><strong>Marshrut:</strong> <span class="text-gray-800">{{ task.load.adress_from|default:'N/A' }} → {{ task.load.adress_to|default:'N/A' }}</span></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="mt-10">
+            <table class="w-full text-left">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="p-3 font-semibold text-gray-600">Tavsif</th>
+                        <th class="p-3 font-semibold text-gray-600 text-right">Summa</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="border-b">
+                        <td class="p-3 text-gray-800">Jami narx (Aylanma)</td>
+                        <td class="p-3 text-gray-800 text-right">{{ task.price|intcomma }} so'm</td>
+                    </tr>
+                    <tr class="border-b">
+                        <td class="p-3 text-blue-600">Kompaniya ulushi</td>
+                        <td class="p-3 text-blue-600 text-right">{{ task.company_share|intcomma }} so'm</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <footer class="mt-10 pt-6 border-t-2 border-gray-300 flex justify-between items-center">
+            <div>
+                <p class="text-sm text-gray-500">Dispatcher: {{ task.created_by.full_name|default:task.created_by.username }}</p>
+                <p class="text-xs text-gray-400">Chek ONE WAY LOGISTICS tomonidan yaratildi.</p>
+            </div>
+            <div class="text-right">
+                {% if task.paid %}
+                    <div class="p-4 rounded-lg bg-green-100 border border-green-300">
+                        <p class="text-2xl font-bold text-green-600">TO'LANGAN</p>
+                        <p class="text-sm text-gray-500">{{ task.paid_at|date:"d-m-Y H:i" }}</p>
+                    </div>
+                {% else %}
+                    <div class="p-4 rounded-lg bg-red-100 border border-red-300">
+                        <p class="text-2xl font-bold text-red-600">TO'LANMAGAN</p>
+                    </div>
+                {% endif %}
+            </div>
+        </footer>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const checkElement = document.getElementById('check-container');
+        if (checkElement) {
+            // Give a slight delay for assets to load, if any
+            setTimeout(() => {
+                html2canvas(checkElement, {
+                    useCORS: true,
+                    scale: 2 
+                }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = `oneway-chek-{{ task.id }}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                    setTimeout(() => window.close(), 500);
+                }).catch(e => {
+                    console.error("Error generating image:", e);
+                    alert("Rasm yaratishda xato yuz berdi. Iltimos, konsolni tekshiring.");
+                });
+            }, 200);
+        } else {
+            alert("Chek elementi topilmadi!");
+        }
+    });
+</script>
+{% endblock %}
+

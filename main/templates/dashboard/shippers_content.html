@@ -1,6 +1,83 @@
 {% extends 'dashboard_base.html' %}
+{% load static %}
+{% load humanize %}
 
 {% block title %}Yuk beruvchilarni boshqarish{% endblock %}
+
+{% block extra_css %}
+    {{ block.super }}
+    <style>
+        /* Add specific styles for the map inside the modal if needed */
+        #map {
+            height: 60vh; /* Make sure map has a defined height */
+            width: 100%;
+        }
+        /* Styles for locked rows */
+        .row-locked-by-other {
+            display: none; /* Hide rows locked by others */
+        }
+        .row-locked-by-me {
+            background-color: #E6F4FF !important; /* A light blue background */
+        }
+        .dark .row-locked-by-me {
+            background-color: #1E3A8A !important; /* A darker blue for dark mode */
+        }
+        .locked-badge {
+            background-color: #6B7280;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            margin-left: 8px;
+            display: inline-flex;
+            align-items: center;
+        }
+        .locked-badge .dot {
+            height: 8px;
+            width: 8px;
+            background-color: #FBBF24;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 4px;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        /* Container for truck list in popup */
+        .truck-list-container {
+            max-height: 220px; /* Approx. height for 2 truck entries */
+            overflow-y: auto;
+            padding-right: 10px; /* Make space for scrollbar */
+        }
+
+        /* Custom styles for Leaflet popup */
+        .leaflet-popup-content-wrapper {
+            background: #2D3748; /* Dark background for the popup */
+            color: #F7FAFC; /* Light text color */
+            border: 2px solid white;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+        .leaflet-popup-content {
+            margin: 0;
+            padding: 5px;
+            max-width: 300px;
+            max-height: 250px; /* Limit height to prevent stretching */
+            overflow-y: auto; /* Enable vertical scrolling for overflowing content */
+        }
+        .leaflet-container a.leaflet-popup-close-button {
+            color: #F7FAFC; /* Light color for the close button */
+            padding: 8px 8px 0 0;
+        }
+        .leaflet-popup-tip-container {
+            display: none; /* Hide the pointy tip */
+        }
+    </style>
+{% endblock extra_css %}
 
 {% block content %}
 <main id="page-shippers" class="page-content flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
@@ -13,7 +90,7 @@
         </div>
 
         {% if messages %}
-            <div class="mb-4">
+            <div id="messages-container" class="mb-4">
                 {% for message in messages %}
                     <div class="p-3 rounded-md {% if message.tags == 'success' %}bg-green-100 text-green-800{% elif message.tags == 'error' %}bg-red-100 text-red-800{% else %}bg-blue-100 text-blue-800{% endif %}" role="alert">
                         {{ message }}
@@ -23,136 +100,1020 @@
         {% endif %}
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md">
-                <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4">Yuk beruvchilar ro'yxati</h3>
-                {% if not clients %}
-                    <div class="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 mb-4" role="alert">
-                        <p class="font-bold">Mijozlar topilmadi!</p>
-                        <p>Yuk qo'shish uchun avval mijozlar ro'yxatini to'ldiring.</p>
+            <div class="lg:col-span-2">
+                <!-- Mavjud yuklar ro'yxati (Available Loads) -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-lg shadow-md mb-8">
+                    <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4">Mavjud yuklar ro'yxati</h3>
+                    {% if not available_loads %}
+                        <div class="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 mb-4" role="alert">
+                            <p class="font-bold">Yuklar topilmadi!</p>
+                            <p>Hozirda mavjud yuklar mavjud emas.</p>
+                        </div>
+                    {% endif %}
+                    <div id="loads-card-container" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                        {% for load in available_loads %}
+                        <div id="load-row-{{ load.id }}" class="load-card bg-gray-50 dark:bg-slate-800 p-4 rounded-lg border dark:border-gray-700 transition-all duration-300" data-load-id="{{ load.id }}" data-locked-by="{{ load.locked_by.id }}" data-locked-by-name="{{ load.locked_by.full_name }}">
+                            <div class="flex justify-between items-start mb-2">
+                                <h4 class="font-bold text-lg text-gray-800 dark:text-gray-100 load-name">
+                                    #{{load.id}} {{ load.name }}
+                                    <span class="locked-status-badge" style="display: none;"></span>
+                                </h4>
+                                <span class="text-base font-semibold text-blue-600 dark:text-blue-400">{{ load.price|floatformat:"0"|intcomma }} so'm</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-base">
+                                <div class="text-gray-700 dark:text-gray-300">
+                                    <p class="font-semibold text-gray-800 dark:text-gray-200">Mijoz:</p>
+                                    <p>{{ load.client.name }}</p>
+                                    <p class="font-mono">{{ load.client.number }}</p>
+                                </div>
+                                <div class="text-gray-700 dark:text-gray-300 load-weight-cell">
+                                    <p class="font-semibold text-gray-800 dark:text-gray-200">Hajmi:</p>
+                                    <p>
+                                        <span class="font-bold text-gray-900 dark:text-gray-100">{{ load.remaining_weight|floatformat:"2" }}</span> / {{ load.total_weight|floatformat:"2" }}
+                                        <span class="font-semibold">{{ load.weight_unit }}</span>
+                                    </p>
+                                    <p class="text-sm">({{ load.weight_description }})</p>
+                                </div>
+                                <div class="col-span-2 text-gray-700 dark:text-gray-300">
+                                    <p class="font-semibold text-gray-800 dark:text-gray-200">Marshrut:</p>
+                                    <p><span class="font-mono">{{ load.adress_from }}</span> &rarr; <span class="font-mono">{{ load.adress_to }}</span></p>
+                                </div>
+                                <div class="col-span-2 text-gray-700 dark:text-gray-300">
+                                     <p><span class="font-semibold text-gray-800 dark:text-gray-200">Kerakli transport:</span> {{ load.required_vehicle }}</p>
+                                </div>
+                            </div>
+                             <div class="border-t dark:border-gray-700 mt-3 pt-3 flex items-center justify-end space-x-2 action-cell">
+                                {% if request.user.role == 'SUPERUSER' or request.user.role == 'DISPATCHER' %}
+                                <button class="select-load-btn font-semibold text-sm py-2 px-4 rounded-md transition-colors duration-200 bg-blue-500 text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50"
+                                        data-load-id="{{ load.id }}"
+                                        data-load-name="{{ load.name }}"
+                                        data-price="{{ load.price|stringformat:'f' }}"
+                                        data-remaining-weight="{{ load.remaining_weight|stringformat:'f' }}"
+                                        data-weight-unit="{{ load.weight_unit }}">
+                                    <i class="fas fa-check-circle mr-1"></i> Tanlash
+                                </button>
+                                <button class="cancel-selection-btn font-semibold text-sm py-2 px-4 rounded-md transition-colors duration-200 bg-red-500 text-white hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50" style="display: none;">
+                                    <i class="fas fa-times-circle mr-1"></i> Bekor qilish
+                                </button>
+                                {% endif %}
+                                {% if request.user.role == 'SUPERUSER' %}
+                                <button class="edit-load-btn p-2 rounded-md text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-700 dark:text-gray-400 transition-colors duration-200"
+                                        data-load-id="{{ load.id }}"
+                                        data-load-name="{{ load.name }}"
+                                        data-client-name="{{ load.client.name }}"
+                                        data-client-number="{{ load.client.number }}"
+                                        data-price="{{ load.price|stringformat:'f' }}"
+                                        data-adress-from="{{ load.adress_from }}"
+                                        data-adress-to="{{ load.adress_to }}"
+                                        data-total-weight="{{ load.total_weight }}"
+                                        data-weight-unit="{{ load.weight_unit }}"
+                                        data-weight-description="{{ load.weight_description }}"
+                                        data-required-vehicle="{{ load.required_vehicle }}">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <form action="{% url 'delete_load' pk=load.id %}" method="post" class="inline" onsubmit="return confirm('Haqiqatan ham bu yukni o\'chirmoqchimisiz?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="p-2 rounded-md text-red-500 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors duration-200">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
                     </div>
-                {% endif %}
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left">
-                        <thead class="bg-gray-50 dark:bg-slate-800">
-                            <tr>
-                                <th class="p-4 font-medium text-gray-600 dark:text-gray-300">ID</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Ism</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Kompaniya</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300">Telefon</th><th class="p-4 font-medium text-gray-600 dark:text-gray-300 text-center">Amal</th>
-                            </tr>
-                        </thead>
-                        <tbody id="shippers-table-body">
-                            {% for client in clients %}
-                            <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-800">
-                                <td class="p-4 text-gray-700 dark:text-gray-400">#{{ client.id }}</td>
-                                <td class="p-4 text-gray-800 dark:text-gray-200 shipper-name">{{ client.name }}</td>
-                                <td class="p-4 text-gray-700 dark:text-gray-400 shipper-company">N/A</td> 
-                                <td class="p-4 text-gray-700 dark:text-gray-400">{{ client.number }}</td>
-                                <td class="p-4 text-center"><button class="select-shipper-btn bg-blue-500 text-white py-1 px-3 rounded-md hover:bg-blue-600">Tanlash</button></td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
                 </div>
             </div>
+
+            <!-- Yuk mashina biriktirish paneli -->
+            {% if request.user.role == 'SUPERUSER' or request.user.role == 'DISPATCHER' %}
             <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md h-full">
                 <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4">Yuk mashina biriktirish</h3>
-                <div id="assignment-form">
-                    <div class="mb-4"><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="selected-shipper">Tanlangan yuk beruvchi</label><p id="selected-shipper" class="text-gray-900 dark:text-white font-medium">Hali tanlanmagan</p><p id="selected-shipper-company" class="text-sm text-gray-500 dark:text-gray-400"></p></div>
-                    <div class="mb-4"><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="truck-select">Yuk mashinani tanlang</label><select id="truck-select" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200"><option value="">Tanlang...</option>
-                        {% for truck in trucks %}
-                        <option value="{{ truck.vehicle_type }} ({{ truck.license_plate }})">{{ truck.vehicle_type }} ({{ truck.license_plate }})</option>
-                        {% endfor %}
-                    </select></div>
-                    <div class="mb-4"><label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="shipping-cost">Yuk narxi (so'm)</label><input type="number" id="shipping-cost" placeholder="Narxni kiriting" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200"></div>
-                    <div class="mt-6 border-t dark:border-gray-700 pt-4">
-                        <h4 class="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-2">Buyurtma xulosasi (Chek)</h4>
-                        <div id="receipt" class="p-4 bg-gray-50 dark:bg-slate-800 rounded-lg space-y-2">
-                            <div class="flex justify-between"><span class="text-gray-600 dark:text-gray-400">Yuk beruvchi:</span><span id="receipt-shipper" class="font-medium text-gray-800 dark:text-gray-200">--</span></div>
-                            <div class="flex justify-between items-center"><span class="text-gray-600 dark:text-gray-400">Ulandi:</span><i class="fas fa-arrow-right text-gray-400 dark:text-gray-500"></i><span id="receipt-truck" class="font-medium text-gray-800 dark:text-gray-200">--</span></div>
-                            <div class="flex justify-between border-t dark:border-gray-600 pt-2 mt-2"><span class="text-gray-600 dark:text-gray-400 font-bold">Jami narx:</span><span id="receipt-cost" class="font-bold text-lg text-blue-600 dark:text-blue-400">0 so'm</span></div>
+                <form id="assignment-form">
+                    {% csrf_token %}
+                    <input type="hidden" id="selected-load-id" name="load">
+                    <input type="hidden" id="selected-truck-id" name="truck">
+                    <input type="hidden" id="selected-manual-truck-id" name="manual_truck_id">
+                    <input type="hidden" id="is-manual-truck-assignment" name="is_manual" value="false">
+                    
+                    <div class="mb-4">
+                        <label class="block text-gray-700 dark:text-gray-300 text-base font-bold mb-2" for="selected-load">Tanlangan yuk</label>
+                        <p id="selected-load" class="text-gray-900 dark:text-white text-lg font-medium">Hali tanlanmagan</p>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-gray-700 dark:text-gray-300 text-base font-bold mb-2">Tanlangan yuk mashina</label>
+                        <div id="selected-truck-info" class="p-3 bg-gray-100 dark:bg-slate-800 rounded-md min-h-[40px]">
+                            <p class="text-gray-500 dark:text-gray-400">Hali tanlanmagan</p>
                         </div>
                     </div>
-                    <div class="mt-8"><button class="w-full bg-blue-500 text-white font-bold py-2 px-4 rounded-md hover:bg-blue-600 transition-colors"><i class="fas fa-save mr-2"></i> Saqlash</button></div>
-                </div>
+
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <button type="button" id="open-map-modal-btn" class="w-full bg-indigo-500 text-white py-2 px-4 rounded-md hover:bg-indigo-600 transition-colors flex items-center justify-center disabled:bg-gray-400 disabled:cursor-not-allowed">
+                                <i class="fas fa-map-marked-alt mr-2"></i> Xaritadan tanlash
+                            </button>
+                        </div>
+                        <div>
+                            <button type="button" id="open-manual-truck-modal-btn" class="w-full bg-orange-500 text-white py-2 px-4 rounded-md hover:bg-orange-600 transition-colors flex items-center justify-center disabled:bg-gray-400 disabled:cursor-not-allowed">
+                                <i class="fas fa-pencil-alt mr-2"></i> Qo'lbola tanlash
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 text-base font-bold mb-2" for="shipping-cost">Yuk narxi (so'm)</label>
+                            <input type="text" id="shipping-cost" name="price" placeholder="Standart narx" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 text-base font-bold mb-2" for="company-share">Kompaniya ulushi (so'm)</label>
+                            <input type="text" id="company-share" name="company_share" placeholder="Ulushni kiriting" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 text-base font-bold mb-2" for="assigned-weight">Biriktirilgan Og'irlik</label>
+                            <div class="flex">
+                                <input type="number" id="assigned-weight" name="assigned_weight" placeholder="0.00" class="w-full p-2 border-r-0 rounded-l-md dark:border-gray-600 bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <span id="weight-unit-display" class="inline-flex items-center px-3 text-base text-gray-500 bg-gray-50 border border-l-0 border-gray-300 dark:bg-slate-700 dark:text-gray-400 dark:border-gray-600"></span>
+                                <button type="button" id="max-weight-btn" class="bg-gray-200 dark:bg-slate-600 hover:bg-gray-300 dark:hover:bg-slate-500 p-2 rounded-r-md text-base">Max</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-8">
+                        <button type="submit" id="save-assignment-btn" class="w-full bg-blue-500 text-white font-bold py-2 px-4 rounded-md hover:bg-blue-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed" disabled>
+                            <i class="fas fa-save mr-2"></i> Saqlash
+                        </button>
+                    </div>
+                </form>
             </div>
+            {% endif %}
         </div>
     </div>
 </main>
 
-<!-- Add Load Modal -->
-<div id="add-load-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-70 overflow-y-auto h-full w-full z-50">
-    <div class="relative top-20 mx-auto p-5 border w-full max-w-lg shadow-lg rounded-md bg-white dark:bg-slate-900">
+<!-- Map Modal -->
+<div id="map-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-70 overflow-y-auto h-full w-full z-50">
+    <div class="relative top-10 mx-auto p-5 border w-full max-w-7xl shadow-lg rounded-md bg-white dark:bg-slate-900">
         <div class="flex justify-between items-center pb-3 border-b dark:border-gray-700">
-            <h3 class="text-2xl font-semibold text-gray-800 dark:text-white">Yangi yuk qo'shish</h3>
+            <h3 class="text-2xl font-semibold text-gray-800 dark:text-white">Xaritadan yuk mashina tanlash</h3>
+            <button id="close-map-modal" class="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white text-3xl">&times;</button>
+        </div>
+        <div class="mt-3">
+            <!-- Search Bar for Modal Map -->
+            <div class="mb-3 flex">
+                <input type="text" id="modal-location-search-input" placeholder="Manzilni qidiring..." class="flex-grow p-2 border rounded-l-md dark:bg-slate-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <button id="modal-location-search-btn" class="bg-blue-500 text-white py-2 px-4 rounded-r-md hover:bg-blue-600">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+            <div id="map" class="h-[75vh] w-full rounded-md"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Manual Truck Selection Modal -->
+<div id="manual-truck-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-70 overflow-y-auto h-full w-full z-50">
+    <div class="relative top-10 mx-auto p-5 border w-full max-w-3xl shadow-lg rounded-md bg-white dark:bg-slate-900">
+        <div class="flex justify-between items-center pb-3 border-b dark:border-gray-700">
+            <h3 class="text-2xl font-semibold text-gray-800 dark:text-white">Qo'lbola yuk mashina tanlash</h3>
+            <button id="close-manual-truck-modal" class="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white text-3xl">&times;</button>
+        </div>
+        <div class="mt-3">
+            <input type="text" id="manual-truck-search-input-modal" placeholder="Haydovchi, telefon, turi bo'yicha qidirish..." class="w-full p-2 border dark:border-gray-600 rounded-md dark:bg-slate-700 dark:text-white mb-4">
+            <div id="manual-trucks-list-container" class="max-h-96 overflow-y-auto">
+                <!-- Manual trucks will be loaded here via JS -->
+                <p class="text-gray-500 dark:text-gray-400 text-center">Yuklanmoqda...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add/Edit Load Modal -->
+<div id="add-load-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-70 overflow-y-auto h-full w-full z-50">
+    <div class="relative top-10 mx-auto p-6 border w-full max-w-2xl shadow-lg rounded-md bg-white dark:bg-slate-900">
+        <div class="flex justify-between items-center pb-3 border-b dark:border-gray-700">
+            <h3 id="add-load-modal-title" class="text-2xl font-semibold text-gray-800 dark:text-white">Yangi yuk qo'shish</h3>
             <button id="close-add-load-modal" class="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white text-3xl">&times;</button>
         </div>
         <div class="mt-5">
             <form method="post" id="add-load-form-inner" action="{% url 'shippers_list' %}">
                 {% csrf_token %}
-                <div class="grid grid-cols-1 gap-4">
-                    {% for field in load_form %}
-                        <div>
-                            <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="{{ field.id_for_label }}">{{ field.label }}</label>
-                            {% if field.name == 'client' %}
-                                {% if clients %}
-                                    {{ field }}
-                                {% else %}
-                                    <select disabled class="w-full p-2 border dark:border-gray-600 rounded-md bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400">
-                                        <option>Mijozlar topilmadi</option>
-                                    </select>
-                                    <p class="text-red-500 text-xs italic mt-1">Yuk qo'shish uchun avval mijoz yaratishingiz kerak.</p>
-                                {% endif %}
-                            {% else %}
-                                {{ field }}
-                            {% endif %}
-                            {% if field.errors %}
-                                {% for error in field.errors %}
-                                    <p class="text-red-500 text-xs italic">{{ error }}</p>
-                                {% endfor %}
-                            {% endif %}
-                        </div>
-                    {% endfor %}
+                <input type="hidden" name="action" id="id_action" value="create_load">
+                <input type="hidden" name="load_id" id="id_load_id" value="">
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 text-base font-bold mb-2" for="id_client_name">Mijoz nomi</label>
+                        <input type="text" name="client_name" id="id_client_name" placeholder="Ali Valiyev" class="w-full p-3 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 text-base font-bold mb-2" for="id_client_number">Mijoz raqami</label>
+                        <input type="text" name="client_number" id="id_client_number" placeholder="+998901234567" class="w-full p-3 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 text-base font-bold mb-2" for="id_name">Yuk nomi</label>
+                        <input type="text" name="name" id="id_name" placeholder="Masalan, Qurilish materiallari" class="w-full p-3 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 text-base font-bold mb-2" for="id_price">Narx (so'm)</label>
+                        <input type="number" name="price" id="id_price" placeholder="500000" class="w-full p-3 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 text-base font-bold mb-2" for="id_adress_from">Qayerdan</label>
+                        <input type="text" name="adress_from" id="id_adress_from" placeholder="Toshkent" class="w-full p-3 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 text-base font-bold mb-2" for="id_adress_to">Qayerga</label>
+                        <input type="text" name="adress_to" id="id_adress_to" placeholder="Samarqand" class="w-full p-3 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 text-base font-bold mb-2" for="id_total_weight">Hajmi (Raqamda)</label>
+                        <input type="number" name="total_weight" id="id_total_weight" placeholder="10" class="w-full p-3 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 text-base font-bold mb-2" for="id_weight_unit">O'lchov Birligi</label>
+                        <input type="text" name="weight_unit" id="id_weight_unit" value="tons" placeholder="tons" class="w-full p-3 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-gray-700 dark:text-gray-300 text-base font-bold mb-2" for="id_weight_description">Hajmi (Tavsif)</label>
+                        <input type="text" name="weight_description" id="id_weight_description" placeholder="Masalan, 30 kub" class="w-full p-3 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 text-base font-bold mb-2" for="id_required_vehicle">Kerakli transport</label>
+                        <input type="text" name="required_vehicle" id="id_required_vehicle" placeholder="Tent, Isuzu" class="w-full p-3 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
                 </div>
                 <div class="flex justify-end items-center mt-8 pt-4 border-t dark:border-gray-700">
                     <button id="cancel-add-load-modal" type="button" class="bg-gray-200 dark:bg-slate-700 text-gray-800 dark:text-gray-200 py-2 px-4 rounded-md hover:bg-gray-300 dark:hover:bg-slate-600 mr-3">Bekor qilish</button>
-                    <button type="submit" name="create_load" class="bg-green-500 text-white py-2 px-4 rounded-md hover:bg-green-600" {% if not clients %}disabled{% endif %}>Saqlash</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- Truck to Shipment Assignment Modal -->
-<div id="assignment-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-70 overflow-y-auto h-full w-full z-50">
-    <div class="relative top-20 mx-auto p-5 border w-full max-w-xl shadow-lg rounded-md bg-white dark:bg-slate-900">
-        <div class="flex justify-between items-center pb-3 border-b dark:border-gray-700">
-            <h3 class="text-2xl font-semibold text-gray-800 dark:text-white">Yukga Biriktirish</h3>
-            <button id="close-assignment-modal" class="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white text-3xl">&times;</button>
-        </div>
-        <div class="mt-5">
-            <form id="assignment-form-inner">
-                <div class="mb-4 p-3 bg-gray-100 dark:bg-slate-800 rounded-lg">
-                    <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-1">Tanlangan mashina</label>
-                    <p id="assignment-modal-truck-info" class="text-lg font-semibold text-gray-900 dark:text-white"></p>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Yuk beruvchini tanlang</label>
-                        <select id="assignment-shipper-select" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200">
-                            {% for client in clients %}
-                            <option>{{ client.name }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Yuk narzi (so'm)</label>
-                        <input type="number" id="assignment-shipping-cost" placeholder="Narxni kiriting" class="w-full p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200">
-                    </div>
-                </div>
-                <div class="flex justify-end items-center mt-8 pt-4 border-t dark:border-gray-700">
-                    <button id="cancel-assignment-modal" type="button" class="bg-gray-200 dark:bg-slate-700 text-gray-800 dark:text-gray-200 py-2 px-4 rounded-md hover:bg-gray-300 dark:hover:bg-slate-600 mr-3">Bekor qilish</button>
-                    <button type="submit" class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600">Saqlash</button>
+                    <button id="add-load-submit-btn" type="submit" class="bg-green-500 text-white py-2 px-4 rounded-md hover:bg-green-600">Saqlash</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 {% endblock content %}
+{% block extra_js %}
+{{ block.super }}
+
+{{ current_user_id|json_script:"current-user-id" }}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // --- START: Real-time Load Locking via WebSocket ---
+    const currentUserId = JSON.parse(document.getElementById('current-user-id').textContent);
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const shippersSocket = new WebSocket(protocol + '//' + window.location.host + '/ws/shippers/');
+
+    let currentlySelectedLoadId = null;
+
+    shippersSocket.onopen = function(e) {
+        console.log("Shippers WebSocket connection established.");
+    };
+
+    shippersSocket.onclose = function(e) {
+        console.error('Shippers WebSocket connection closed unexpectedly.');
+    };
+    
+    shippersSocket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        let loadId, dispatcherId, dispatcherName;
+
+        if(data.load) {
+            loadId = data.load.id;
+        } else {
+            loadId = data.load_id;
+        }
+        
+        dispatcherId = data.dispatcher_id;
+        dispatcherName = data.dispatcher_name;
+
+        switch (data.type) {
+            case 'load_locked':
+                const cardLocked = document.getElementById(`load-row-${loadId}`);
+                if (cardLocked) {
+                    updateRowLockStatus(cardLocked, true, dispatcherId, dispatcherName);
+                    if (dispatcherId === currentUserId) {
+                        currentlySelectedLoadId = loadId;
+                        updateAssignmentPanel(cardLocked);
+                    }
+                }
+                break;
+            case 'load_unlocked':
+                const cardUnlocked = document.getElementById(`load-row-${loadId}`);
+                if (cardUnlocked) {
+                    updateRowLockStatus(cardUnlocked, false);
+                    if (currentlySelectedLoadId === loadId && dispatcherId === currentUserId) {
+                        resetAssignmentPanel();
+                        currentlySelectedLoadId = null;
+                    }
+                }
+                break;
+            case 'lock_error':
+                 if (currentlySelectedLoadId === loadId) {
+                    alert(data.message);
+                }
+                break;
+            case 'load_created':
+                const newCard = createLoadRow(data.load);
+                document.getElementById('loads-card-container').appendChild(newCard);
+                break;
+            case 'load_updated':
+                const updatedLoad = data.load;
+                const updatedCard = document.getElementById(`load-row-${updatedLoad.id}`);
+                if (updatedCard) {
+                    const weightCell = updatedCard.querySelector('.load-weight-cell');
+                    if (weightCell) {
+                         weightCell.innerHTML = `
+                            <p class="font-semibold text-gray-800 dark:text-gray-200">Hajmi:</p>
+                            <p>
+                                <span class="font-bold text-gray-900 dark:text-gray-100">${parseFloat(updatedLoad.remaining_weight).toFixed(2)}</span> / ${parseFloat(updatedLoad.total_weight).toFixed(2)}
+                                <span class="font-semibold">${updatedLoad.weight_unit}</span>
+                            </p>
+                            <p class="text-sm">(${updatedLoad.weight_description})</p>
+                         `;
+                    }
+                    const selectBtn = updatedCard.querySelector('.select-load-btn');
+                    if (selectBtn) {
+                        selectBtn.dataset.remainingWeight = parseFloat(updatedLoad.remaining_weight).toFixed(2);
+                        selectBtn.dataset.totalWeight = parseFloat(updatedLoad.total_weight).toFixed(2); // Make sure this is also updated
+                        selectBtn.dataset.weightUnit = updatedLoad.weight_unit; // Make sure this is also updated
+                        selectBtn.dataset.price = parseFloat(updatedLoad.price).toFixed(2); // Make sure this is also updated
+                    }
+                    
+                    // Hide if no remaining weight or inactive
+                    if (updatedLoad.remaining_weight <= 0 || !updatedLoad.is_active) {
+                        updatedCard.classList.add('row-locked-by-other');
+                    } else {
+                        updatedCard.classList.remove('row-locked-by-other');
+                    }
+                    // If the updated load is the currently selected one, update the assignment panel
+                    if (currentlySelectedLoadId === updatedLoad.id) {
+                        updateAssignmentPanel(updatedCard);
+                    }
+                }
+                break;
+            case 'load_assigned':
+                if (currentlySelectedLoadId === loadId) {
+                    resetAssignmentPanel();
+                    currentlySelectedLoadId = null;
+                }
+                break;
+            case 'cancellation_acknowledged':
+                if (data.load) {
+                    const existingCard = document.getElementById(`load-row-${data.load.id}`);
+                    if(existingCard) {
+                        existingCard.remove();
+                    }
+                    const cancelledCard = createLoadRow(data.load);
+                    document.getElementById('loads-card-container').appendChild(cancelledCard);
+                }
+                break;
+        }
+    };
+
+    function createLoadRow(load) {
+        const card = document.createElement('div');
+        card.id = `load-row-${load.id}`;
+        // Apply appropriate classes based on active status initially
+        if (load.remaining_weight <= 0 || !load.is_active) {
+            card.className = "load-card bg-gray-50 dark:bg-slate-800 p-4 rounded-lg border dark:border-gray-700 transition-all duration-300 row-locked-by-other";
+        } else {
+            card.className = "load-card bg-gray-50 dark:bg-slate-800 p-4 rounded-lg border dark:border-gray-700 transition-all duration-300";
+        }
+        card.dataset.loadId = load.id;
+        card.dataset.lockedBy = load.locked_by || "";
+        card.dataset.lockedByName = load.locked_by_name || "";
+
+        card.innerHTML = `
+            <div class="flex justify-between items-start mb-2">
+                <h4 class="font-bold text-lg text-gray-800 dark:text-gray-100 load-name">
+                    #${load.id} ${load.name}
+                    <span class="locked-status-badge" style="display: none;"></span>
+                </h4>
+                <span class="text-base font-semibold text-blue-600 dark:text-blue-400">${parseFloat(load.price).toFixed(0)} so'm</span>
+            </div>
+            <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-base">
+                <div class="text-gray-700 dark:text-gray-300">
+                    <p class="font-semibold text-gray-800 dark:text-gray-200">Mijoz:</p>
+                    <p>${load.client.name}</p>
+                    <p class="font-mono">${load.client.number}</p>
+                </div>
+                <div class="text-gray-700 dark:text-gray-300 load-weight-cell">
+                    <p class="font-semibold text-gray-800 dark:text-gray-200">Hajmi:</p>
+                    <p>
+                        <span class="font-bold text-gray-900 dark:text-gray-100">${parseFloat(load.remaining_weight).toFixed(2)}</span> / ${parseFloat(load.total_weight).toFixed(2)}
+                        <span class="font-semibold">${load.weight_unit}</span>
+                    </p>
+                    <p class="text-sm">(${load.weight_description})</p>
+                </div>
+                <div class="col-span-2 text-gray-700 dark:text-gray-300">
+                    <p class="font-semibold text-gray-800 dark:text-gray-200">Marshrut:</p>
+                    <p><span class="font-mono">${load.adress_from}</span> &rarr; <span class="font-mono">${load.adress_to}</span></p>
+                </div>
+                <div class="col-span-2 text-gray-700 dark:text-gray-300">
+                     <p><span class="font-semibold text-gray-800 dark:text-gray-200">Kerakli transport:</span> ${load.required_vehicle}</p>
+                </div>
+            </div>
+            <div class="border-t dark:border-gray-700 mt-3 pt-3 flex items-center justify-end space-x-2 action-cell">
+                {% if request.user.role == 'SUPERUSER' or request.user.role == 'DISPATCHER' %}
+                <button class="select-load-btn font-semibold text-sm py-2 px-4 rounded-md transition-colors duration-200 bg-blue-500 text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50"
+                        data-load-id="${load.id}"
+                        data-load-name="${load.name}"
+                        data-price="${load.price}"
+                        data-remaining-weight="${load.remaining_weight}"
+                        data-weight-unit="${load.weight_unit}">
+                    <i class="fas fa-check-circle mr-1"></i> Tanlash
+                </button>
+                <button class="cancel-selection-btn font-semibold text-sm py-2 px-4 rounded-md transition-colors duration-200 bg-red-500 text-white hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50" style="display: none;">
+                    <i class="fas fa-times-circle mr-1"></i> Bekor qilish
+                </button>
+                {% endif %}
+                {% if request.user.role == 'SUPERUSER' %}
+                <button class="edit-load-btn p-2 rounded-md text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-700 dark:text-gray-400 transition-colors duration-200"
+                        data-load-id="${load.id}"
+                        data-load-name="${load.name}"
+                        data-client-name="${load.client.name}"
+                        data-client-number="${load.client.number}"
+                        data-price="${load.price}"
+                        data-adress-from="${load.adress_from}"
+                        data-adress-to="${load.adress_to}"
+                        data-total-weight="${load.total_weight}"
+                        data-weight-unit="${load.weight_unit}"
+                        data-weight-description="${load.weight_description}"
+                        data-required-vehicle="${load.required_vehicle}">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <form action="/dashboard/load/${load.id}/delete/" method="post" class="inline" onsubmit="return confirm('Haqiqatan ham bu yukni o\'chirmoqchimisiz?');">
+                    {% csrf_token %}
+                    <button type="submit" class="p-2 rounded-md text-red-500 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors duration-200">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        `;
+        
+        return card;
+    }
+
+    function updateRowLockStatus(card, isLocked, dispatcherId = null, dispatcherName = '') {
+        const actionCell = card.querySelector('.action-cell');
+        const selectBtn = actionCell.querySelector('.select-load-btn');
+        const cancelBtn = actionCell.querySelector('.cancel-selection-btn');
+        const editBtn = actionCell.querySelector('.edit-load-btn');
+        const badge = card.querySelector('.locked-status-badge');
+
+        card.dataset.lockedBy = dispatcherId || '';
+        card.dataset.lockedByName = dispatcherName || '';
+
+        if (isLocked) {
+            if (dispatcherId === currentUserId) {
+                card.classList.remove('row-locked-by-other');
+                card.classList.add('row-locked-by-me');
+                badge.innerHTML = `<span class="locked-badge"><span class="dot"></span> Siz tanladingiz</span>`;
+                badge.style.display = 'inline-flex';
+                selectBtn.style.display = 'none';
+                cancelBtn.style.display = 'inline-block';
+                if(editBtn) editBtn.style.display = 'inline-block';
+            } else {
+                card.classList.remove('row-locked-by-me');
+                card.classList.add('row-locked-by-other');
+                badge.innerHTML = `<span class="locked-badge">${dispatcherName} tomonidan tanlandi</span>`;
+                badge.style.display = 'inline-flex';
+                selectBtn.style.display = 'none';
+                cancelBtn.style.display = 'none';
+                if(editBtn) editBtn.style.display = 'none';
+            }
+        } else {
+            card.classList.remove('row-locked-by-me', 'row-locked-by-other');
+            badge.style.display = 'none';
+            selectBtn.style.display = 'inline-block';
+            cancelBtn.style.display = 'none';
+            if(editBtn) editBtn.style.display = 'inline-block';
+        }
+    }
+    
+    document.getElementById('loads-card-container').addEventListener('click', function(e) {
+        const selectBtn = e.target.closest('.select-load-btn');
+        const cancelBtn = e.target.closest('.cancel-selection-btn');
+        const editBtn = e.target.closest('.edit-load-btn');
+
+        if(selectBtn){
+            const card = selectBtn.closest('.load-card');
+            const loadId = card.dataset.loadId;
+            if (currentlySelectedLoadId && currentlySelectedLoadId !== loadId) {
+                shippersSocket.send(JSON.stringify({ type: 'unlock_load', load_id: currentlySelectedLoadId }));
+            }
+            shippersSocket.send(JSON.stringify({ type: 'lock_load', load_id: loadId }));
+        }
+
+        if(cancelBtn){
+            const card = cancelBtn.closest('.load-card');
+            const loadId = card.dataset.loadId;
+            shippersSocket.send(JSON.stringify({ type: 'unlock_load', load_id: loadId }));
+            resetAssignmentPanel();
+        }
+
+        if(editBtn){
+            openEditModal(editBtn);
+        }
+    });
+
+    // Initial setup for statically loaded cards
+    document.querySelectorAll('#loads-card-container .load-card').forEach(card => {
+        const lockedById = parseInt(card.dataset.lockedBy, 10);
+        if (lockedById) {
+            updateRowLockStatus(card, true, lockedById, card.dataset.lockedByName);
+             if (lockedById === currentUserId) {
+                currentlySelectedLoadId = parseInt(card.dataset.loadId, 10);
+                updateAssignmentPanel(card);
+             }
+        }
+    });
+
+
+    // --- START: Assignment Panel & Modal Logic (updated to integrate with locking) ---
+    const assignmentForm = document.getElementById('assignment-form');
+    const selectedLoadIdInput = document.getElementById('selected-load-id');
+    const selectedTruckIdInput = document.getElementById('selected-truck-id');
+    const selectedManualTruckIdInput = document.getElementById('selected-manual-truck-id');
+    const isManualTruckAssignmentInput = document.getElementById('is-manual-truck-assignment');
+    const selectedLoadP = document.getElementById('selected-load');
+    const shippingCostInput = document.getElementById('shipping-cost');
+    const companyShareInput = document.getElementById('company-share'); // New
+    const assignedWeightInput = document.getElementById('assigned-weight'); // New
+    const weightUnitDisplay = document.getElementById('weight-unit-display'); // New
+    const maxWeightBtn = document.getElementById('max-weight-btn'); // New
+    const openMapBtn = document.getElementById('open-map-modal-btn');
+    const openManualTruckModalBtn = document.getElementById('open-manual-truck-modal-btn');
+    const saveAssignmentBtn = document.getElementById('save-assignment-btn');
+    const selectedTruckInfoDiv = document.getElementById('selected-truck-info');
+
+    let currentLoadRemainingWeight = 0; // To store remaining weight of selected load
+    let currentLoadWeightUnit = ''; // To store weight unit of selected load
+
+    function updateAssignmentPanel(selectedCard) {
+        const loadId = selectedCard.dataset.loadId;
+        const loadName = selectedCard.querySelector('.load-name').textContent.trim();
+        const selectBtn = selectedCard.querySelector('.select-load-btn');
+        const loadPrice = parseFloat(selectBtn.dataset.price);
+        const loadRemainingWeight = parseFloat(selectBtn.dataset.remainingWeight);
+        const loadWeightUnit = selectBtn.dataset.weightUnit;
+        
+        selectedLoadIdInput.value = loadId;
+        selectedLoadP.textContent = `${loadName} (#${loadId})`;
+        
+        // Ensure price is a number before setting
+        if (!isNaN(loadPrice)) {
+            shippingCostInput.value = loadPrice.toFixed(0);
+            shippingCostInput.placeholder = loadPrice.toFixed(0);
+        } else {
+            shippingCostInput.value = '';
+            shippingCostInput.placeholder = 'Standart narx';
+        }
+
+        currentLoadRemainingWeight = loadRemainingWeight;
+        currentLoadWeightUnit = loadWeightUnit;
+        
+        // Ensure assignedWeightInput gets a valid number or empty string
+        if (!isNaN(loadRemainingWeight)) {
+            assignedWeightInput.value = loadRemainingWeight.toFixed(2); // Pre-fill with remaining weight
+        } else {
+            assignedWeightInput.value = '';
+        }
+        
+        weightUnitDisplay.textContent = loadWeightUnit;
+
+        openMapBtn.disabled = false;
+        openManualTruckModalBtn.disabled = false;
+        saveAssignmentBtn.disabled = true; // Still disabled until a truck is chosen
+        
+        // Reset truck selection when load is selected
+        selectedTruckIdInput.value = '';
+        selectedManualTruckIdInput.value = '';
+        isManualTruckAssignmentInput.value = 'false';
+        selectedTruckInfoDiv.innerHTML = '<p class="text-gray-500 dark:text-gray-400">Hali tanlanmagan</p>';
+    }
+
+    function resetAssignmentPanel() {
+        selectedLoadIdInput.value = '';
+        selectedLoadP.textContent = 'Hali tanlanmagan';
+        shippingCostInput.value = '';
+        shippingCostInput.placeholder = 'Standart narx';
+        companyShareInput.value = ''; // Reset company share
+        assignedWeightInput.value = ''; // Reset assigned weight
+        weightUnitDisplay.textContent = ''; // Reset weight unit display
+        selectedTruckIdInput.value = '';
+        selectedManualTruckIdInput.value = '';
+        isManualTruckAssignmentInput.value = 'false';
+        selectedTruckInfoDiv.innerHTML = '<p class="text-gray-500 dark:text-gray-400">Hali tanlanmagan</p>';
+        openMapBtn.disabled = true;
+        openManualTruckModalBtn.disabled = true;
+        saveAssignmentBtn.disabled = true;
+        currentLoadRemainingWeight = 0;
+        currentLoadWeightUnit = '';
+    }
+
+    // "Max" button functionality
+    maxWeightBtn.addEventListener('click', function() {
+        if (!isNaN(currentLoadRemainingWeight) && currentLoadRemainingWeight > 0) {
+            assignedWeightInput.value = currentLoadRemainingWeight.toFixed(2);
+        }
+    });
+
+    assignmentForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        saveAssignmentBtn.disabled = true;
+        saveAssignmentBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Saqlanmoqda...';
+
+        const assignedWeight = parseFloat(assignedWeightInput.value);
+        if (isNaN(assignedWeight) || assignedWeight <= 0) {
+            alert('Iltimos, biriktiriladigan og\'irlikni to\'g\'ri kiriting.');
+            saveAssignmentBtn.disabled = false;
+            saveAssignmentBtn.innerHTML = '<i class="fas fa-save mr-2"></i> Saqlash';
+            return;
+        }
+        if (assignedWeight > currentLoadRemainingWeight) {
+            alert(`Biriktiriladigan og'irlik mavjud yukdan (${currentLoadRemainingWeight.toFixed(2)} ${currentLoadWeightUnit}) oshmasligi kerak.`);
+            saveAssignmentBtn.disabled = false;
+            saveAssignmentBtn.innerHTML = '<i class="fas fa-save mr-2"></i> Saqlash';
+            return;
+        }
+
+        const data = {
+            load: parseInt(selectedLoadIdInput.value),
+            price: shippingCostInput.value,
+            company_share: companyShareInput.value,
+            date: new Date().toISOString().split('T')[0],
+            status: 'ASSIGNED',
+            assigned_weight: assignedWeight, // New field
+            weight_unit: currentLoadWeightUnit // New field
+        };
+
+        // Add truck details based on selection
+        if (isManualTruckAssignmentInput.value === 'true') {
+            data.manual_truck_id = parseInt(selectedManualTruckIdInput.value);
+            data.is_manual = true;
+        } else if (selectedTruckIdInput.value) {
+            data.truck = parseInt(selectedTruckIdInput.value);
+            data.is_manual = false;
+        } else {
+            alert('Iltimos, yuk mashinasini tanlang.');
+            saveAssignmentBtn.disabled = false;
+            saveAssignmentBtn.innerHTML = '<i class="fas fa-save mr-2"></i> Saqlash';
+            return;
+        }
+
+        console.log('Submitting Task Data:', data); // Debugging line
+
+        try {
+            const response = await fetch('/api/tasks/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('#assignment-form [name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(JSON.stringify(errorData));
+            }
+            // On success, the WebSocket should receive an 'unlock' event if the backend is configured to do so upon task creation.
+            // Or we can force a reload. For now, let's reload.
+            alert('Vazifa muvaffaqiyatli biriktirildi!');
+            window.location.reload();
+        } catch (error) {
+            console.error('Error creating task:', error);
+            alert('Vazifa yaratishda xato yuz berdi: ' + error.message);
+            saveAssignmentBtn.disabled = false;
+            saveAssignmentBtn.innerHTML = '<i class="fas fa-save mr-2"></i> Saqlash';
+        }
+    });
+
+    // Add/Edit Load Modal Logic
+    const addLoadModal = document.getElementById('add-load-modal');
+    if(addLoadModal){
+        const openAddLoadModalBtn = document.getElementById('open-add-load-modal');
+        const closeAddLoadModalBtn = document.getElementById('close-add-load-modal');
+        const cancelAddLoadModalBtn = document.getElementById('cancel-add-load-modal');
+        const addLoadFormInner = document.getElementById('add-load-form-inner');
+        const modalTitle = addLoadModal.querySelector('h3');
+        const submitBtn = addLoadFormInner.querySelector('button[type="submit"]');
+        const actionInput = addLoadFormInner.querySelector('input[name="action"]');
+        const loadIdInput = addLoadFormInner.querySelector('input[name="load_id"]');
+
+        const fields = {
+            name: addLoadFormInner.querySelector('#id_name'),
+            price: addLoadFormInner.querySelector('#id_price'),
+            adress_from: addLoadFormInner.querySelector('#id_adress_from'),
+            adress_to: addLoadFormInner.querySelector('#id_adress_to'),
+            client_name: addLoadFormInner.querySelector('#id_client_name'),
+            client_number: addLoadFormInner.querySelector('#id_client_number'),
+            total_weight: addLoadFormInner.querySelector('#id_total_weight'),
+            weight_unit: addLoadFormInner.querySelector('#id_weight_unit'),
+            weight_description: addLoadFormInner.querySelector('#id_weight_description'),
+            required_vehicle: addLoadFormInner.querySelector('#id_required_vehicle'),
+        };
+
+        const openCreateModal = () => {
+            addLoadFormInner.reset();
+            modalTitle.textContent = "Yangi yuk qo'shish";
+            submitBtn.textContent = "Saqlash";
+            actionInput.value = "create_load";
+            loadIdInput.value = "";
+            addLoadModal.classList.remove('hidden');
+        };
+
+        const openEditModal = (button) => {
+            addLoadFormInner.reset();
+            const loadId = button.dataset.loadId;
+            modalTitle.textContent = `Yukni tahrirlash (#${loadId})`;
+            submitBtn.textContent = "O'zgarishlarni saqlash";
+            actionInput.value = "edit_load";
+            loadIdInput.value = loadId;
+
+            // Populate fields from data attributes
+            fields.name.value = button.dataset.loadName || '';
+            fields.price.value = parseFloat(button.dataset.price).toFixed(0) || '';
+            fields.adress_from.value = button.dataset.adressFrom || '';
+            fields.adress_to.value = button.dataset.adressTo || '';
+            fields.client_name.value = button.dataset.clientName || '';
+            fields.client_number.value = button.dataset.clientNumber || '';
+            fields.total_weight.value = button.dataset.totalWeight || '';
+            fields.weight_unit.value = button.dataset.weightUnit || 'tons';
+            fields.weight_description.value = button.dataset.weightDescription || '';
+            fields.required_vehicle.value = button.dataset.requiredVehicle || '';
+            
+            addLoadModal.classList.remove('hidden');
+        };
+
+        openAddLoadModalBtn.addEventListener('click', openCreateModal);
+        closeAddLoadModalBtn.addEventListener('click', () => addLoadModal.classList.add('hidden'));
+        cancelAddLoadModalBtn.addEventListener('click', () => addLoadModal.classList.add('hidden'));
+
+        document.querySelectorAll('.edit-load-btn').forEach(button => {
+            button.addEventListener('click', () => openEditModal(button));
+        });
+    }
+
+    // Map Modal Logic
+    const mapModal = document.getElementById('map-modal');
+    const closeMapModalBtn = document.getElementById('close-map-modal');
+    let modalMap; // Use a different variable for the modal map instance
+    let modalMapBoundaryLayer;
+
+    openMapBtn.addEventListener('click', function() {
+        if (!selectedLoadIdInput.value) {
+            alert('Iltimos, avval yukni tanlang.');
+            return;
+        }
+        mapModal.classList.remove('hidden');
+
+        // Define the specific on-click behavior for markers in this modal
+        const modalMarkerClickCallback = function(marker) {
+            const group = marker.options.truck_group || [];
+            let popupContent = `<div class="truck-list-container">
+`;
+            group.forEach(truck => {
+                popupContent += `
+                    <div class="border-b border-gray-600 pb-2 mb-2 last:border-b-0 last:mb-0 text-base">
+                        <h4 class="font-bold text-lg text-black">${truck.vehicle_type}(${truck.license_plate})</h4>
+                        <div class="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-base">
+                            <span><i class="fas fa-user-tie mr-1 opacity-70"></i> ${truck.driver_profile_full_name || 'N/A'}</span>
+                            <span><i class="fas fa-phone mr-1 opacity-70"></i> <span class="format-phone-number">${truck.driver_profile_phone_number || 'N/A'}</span></span>
+                            <span><i class="fas fa-weight-hanging mr-1 opacity-70"></i> ${truck.capacity || 'N/A'}</span>
+                        </div>
+                        <div class="mt-1 text-base"><i class="fas fa-file-contract mr-1 opacity-70"></i> <strong>Shartlar:</strong> ${truck.conditions || 'N/A'}</div>
+                        <div class="mt-1 text-base">
+                          <strong>Holati:</strong> <span class="${truck.is_active ? 'text-green-400' : 'text-red-400'} font-semibold">${truck.is_active ? "Bo'sh" : 'Band'}</span>
+                        </div>
+                        ${truck.is_active ? `
+                        <button class="select-truck-from-map-btn mt-2 w-full font-semibold text-sm py-2 px-4 rounded-md transition-colors duration-200 bg-green-500 text-white hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50" 
+                            data-truck-id="${truck.id}" 
+                            data-truck-info="${truck.vehicle_type}(${truck.license_plate})">
+                            <i class="fas fa-check-circle mr-1"></i> Tanlash
+                        </button>
+                        ` : ''}
+                    </div>
+                `;
+            });
+            popupContent += `</div>`;
+            marker.bindPopup(popupContent);
+        };
+
+        if (!modalMap) {
+            modalMap = initializeClusteredMap('map', '/api/trucks/', modalMarkerClickCallback);
+            modalMapBoundaryLayer = L.layerGroup().addTo(modalMap);
+        }
+        
+        // Invalidate map size after a short delay to ensure it renders correctly in the modal
+        setTimeout(() => {
+            modalMap.invalidateSize();
+        }, 10);
+    });
+
+    closeMapModalBtn.addEventListener('click', () => mapModal.classList.add('hidden'));
+
+    function handleModalLocationSearch() {
+        const query = document.getElementById('modal-location-search-input').value;
+        if (!query) return;
+
+        const searchBtn = document.getElementById('modal-location-search-btn');
+        searchBtn.disabled = true;
+        searchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        
+        const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&polygon_geojson=1&countrycodes=uz`;
+
+        fetch(url)
+            .then(response => response.ok ? response.json() : Promise.reject('Error fetching geocoding data'))
+            .then(data => {
+                modalMapBoundaryLayer.clearLayers();
+                if (data && data.length > 0) {
+                    const result = data[0];
+                    const bounds = L.latLngBounds([
+                        [parseFloat(result.boundingbox[0]), parseFloat(result.boundingbox[2])],
+                        [parseFloat(result.boundingbox[1]), parseFloat(result.boundingbox[3])]
+                    ]);
+                    modalMap.fitBounds(bounds);
+                    if (result.geojson) {
+                        const geoJsonLayer = L.geoJSON(result.geojson, {
+                            style: { color: "#e53e3e", weight: 2, opacity: 0.8, fillOpacity: 0.1 }
+                        });
+                        modalMapBoundaryLayer.addLayer(geoJsonLayer);
+                    }
+                } else {
+                    alert("Manzil topilmadi.");
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching modal geocoding data:', error);
+                alert("Qidirishda xato yuz berdi.");
+            })
+            .finally(() => {
+                searchBtn.disabled = false;
+                searchBtn.innerHTML = '<i class="fas fa-search"></i>';
+            });
+    }
+
+    document.getElementById('modal-location-search-btn').addEventListener('click', handleModalLocationSearch);
+    document.getElementById('modal-location-search-input').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            handleModalLocationSearch();
+        }
+    });
+
+    // This function is now handled by the generic initializeClusteredMap, so it's removed.
+    // function fetchTruckLocationsForModal() { ... }
+    
+    document.getElementById('map').addEventListener('click', function(e) {
+        if (e.target.classList.contains('select-truck-from-map-btn')) {
+            const truckId = e.target.dataset.truckId;
+            const truckInfo = e.target.dataset.truckInfo;
+            
+            selectedTruckIdInput.value = truckId;
+            selectedManualTruckIdInput.value = '';
+            isManualTruckAssignmentInput.value = 'false';
+            
+            selectedTruckInfoDiv.innerHTML = `<span class="font-semibold text-gray-800 dark:text-gray-200">${truckInfo}</span>`;
+            saveAssignmentBtn.disabled = false;
+            mapModal.classList.add('hidden');
+        }
+    });
+
+    // Manual Truck Selection Modal Logic
+    const manualTruckModal = document.getElementById('manual-truck-modal');
+    const closeManualTruckModalBtn = document.getElementById('close-manual-truck-modal');
+    const manualTrucksListContainer = document.getElementById('manual-trucks-list-container');
+    const manualTruckSearchInputModal = document.getElementById('manual-truck-search-input-modal');
+
+    openManualTruckModalBtn.addEventListener('click', function() {
+        if (!selectedLoadIdInput.value) {
+            alert('Iltimos, avval yukni tanlang.');
+            return;
+        }
+        manualTruckModal.classList.remove('hidden');
+        fetchManualTrucksForModal();
+    });
+
+    closeManualTruckModalBtn.addEventListener('click', () => manualTruckModal.classList.add('hidden'));
+
+    manualTruckSearchInputModal.addEventListener('keyup', function() {
+        fetchManualTrucksForModal(this.value);
+    });
+
+    function fetchManualTrucksForModal(searchQuery = '') {
+        manualTrucksListContainer.innerHTML = '<p class="text-gray-500 dark:text-gray-400 text-center">Yuklanmoqda...</p>';
+        
+        let url = '/api/manual-trucks/';
+        const params = new URLSearchParams();
+
+        if (searchQuery) {
+            params.append('search', searchQuery);
+        } else {
+            params.append('status', 'AVAILABLE');
+        }
+        url += `?${params.toString()}`;
+
+        fetch(url, { headers: {'X-CSRFToken': getCookie('csrftoken')} })
+            .then(response => response.ok ? response.json() : Promise.reject('Error fetching manual trucks'))
+            .then(manualTrucks => {
+                manualTrucksListContainer.innerHTML = '';
+                if (manualTrucks.length === 0) {
+                    manualTrucksListContainer.innerHTML = `<p class="text-gray-500 dark:text-gray-400 text-center">${searchQuery ? "Natijalar topilmadi." : "Bo'sh yuk mashinalari topilmadi."}</p>`;
+                    return;
+                }
+
+                manualTrucks.forEach(truck => {
+                    const isAvailable = truck.status === 'AVAILABLE';
+                    const statusClass = isAvailable ? 'text-green-500' : 'text-red-500';
+                    const statusText = isAvailable ? 'Bo\'sh' : 'Band';
+
+                    const truckDiv = document.createElement('div');
+                    truckDiv.className = 'p-4 border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors duration-150';
+                    truckDiv.innerHTML = `
+                        <div class="flex flex-col sm:flex-row justify-between sm:items-start">
+                            <div class="flex-grow">
+                                <div class="flex items-center mb-2">
+                                    <h4 class="font-bold text-lg text-gray-800 dark:text-gray-200">${truck.full_name} - ${truck.truck_type}</h4>
+                                    <span class="ml-3 font-semibold text-base ${statusClass}">
+                                        <i class="fas fa-circle text-xs mr-1"></i>${statusText}
+                                    </span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-base text-gray-600 dark:text-gray-400">
+                                    <p><i class="fas fa-phone mr-2 opacity-70"></i>${truck.phone_number}</p>
+                                    <p><i class="fas fa-truck-loading mr-2 opacity-70"></i>${truck.capacity || 'N/A'}</p>
+                                    <p class="sm:col-span-2"><i class="fas fa-map-marker-alt mr-2 opacity-70"></i>${truck.address || 'N/A'}</p>
+                                </div>
+                                <p class="text-base text-gray-600 dark:text-gray-400 mt-2"><i class="fas fa-file-contract mr-1 opacity-70"></i><strong>Shartlar:</strong> ${truck.conditions || 'Yo\'q'}</p>
+                            </div>
+                            <div class="mt-4 sm:mt-0 sm:ml-4 flex-shrink-0 self-center">
+                                <button class="select-manual-truck-btn font-semibold text-sm py-2 px-4 rounded-md transition-colors duration-200 bg-blue-500 text-white hover:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                                        data-truck-id="${truck.id}"
+                                        data-truck-info="${truck.full_name} - ${truck.truck_type}"
+                                        ${isAvailable ? '' : 'disabled'}>
+                                    <i class="fas fa-check-circle mr-1"></i> Tanlash
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    manualTrucksListContainer.appendChild(truckDiv);
+                });
+
+                manualTrucksListContainer.querySelectorAll('.select-manual-truck-btn').forEach(button => {
+                    button.addEventListener('click', function() {
+                        const truckId = this.dataset.truckId;
+                        const truckInfo = this.dataset.truckInfo;
+                        
+                        selectedTruckIdInput.value = truckId;
+                        selectedManualTruckIdInput.value = '';
+                        isManualTruckAssignmentInput.value = 'true';
+                        
+                        selectedTruckInfoDiv.innerHTML = `<span class="font-semibold text-gray-800 dark:text-gray-200">${truckInfo} (Qo'lbola)</span>`;
+                        saveAssignmentBtn.disabled = false;
+                        manualTruckModal.classList.add('hidden');
+                    });
+                });
+            })
+            .catch(error => {
+                console.error('Error fetching manual trucks:', error);
+                manualTrucksListContainer.innerHTML = '<p class="text-red-500 dark:text-red-400 text-center">Yuklashda xato yuz berdi.</p>';
+            });
+    }
+
+    document.getElementById('map').addEventListener('click', function(e) {
+        if (e.target.classList.contains('select-truck-from-map-btn')) {
+            const truckId = e.target.dataset.truckId;
+            const truckInfo = e.target.dataset.truckInfo;
+            
+            selectedTruckIdInput.value = truckId;
+            selectedManualTruckIdInput.value = '';
+            isManualTruckAssignmentInput.value = 'false';
+            
+            selectedTruckInfoDiv.innerHTML = `<span class="font-semibold text-gray-800 dark:text-gray-200">${truckInfo}</span>`;
+            saveAssignmentBtn.disabled = false;
+            mapModal.classList.add('hidden');
+        }
+    });
+
+    // Helper function to get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+});
+</script>
+{% endblock extra_js %}

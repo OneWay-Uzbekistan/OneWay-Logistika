@@ -1,0 +1,41 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Telegram Bot Sozlamalari{% endblock %}
+
+{% block content %}
+<div class="p-6">
+    <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-100">Telegram Bot Sozlamalari</h1>
+    <p class="text-gray-600 dark:text-gray-400 mt-1">Bu yerda Telegram bot tokenini va /start buyrug'i uchun xush kelibsiz xabarini sozlashingiz mumkin.</p>
+
+    <form method="POST" class="mt-8 max-w-2xl">
+        {% csrf_token %}
+        <div class="space-y-6">
+            <div>
+                <label for="{{ form.bot_token.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.bot_token.label }}</label>
+                <div class="mt-1">
+                    {{ form.bot_token }}
+                </div>
+                {% if form.bot_token.help_text %}
+                    <p class="mt-2 text-sm text-gray-500">{{ form.bot_token.help_text }}</p>
+                {% endif %}
+            </div>
+
+            <div>
+                <label for="{{ form.welcome_message.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.welcome_message.label }}</label>
+                <div class="mt-1">
+                    {{ form.welcome_message }}
+                </div>
+                {% if form.welcome_message.help_text %}
+                    <p class="mt-2 text-sm text-gray-500">{{ form.welcome_message.help_text }}</p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="mt-8 border-t border-gray-200 dark:border-gray-700 pt-5">
+            <div class="flex justify-end">
+                <button type="submit" class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                    Saqlash
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -16,19 +16,23 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from django.contrib.auth import views as auth_views # Import auth_views
+from django.contrib.auth import views as auth_views
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
-from django.conf import settings # Import settings
-from django.conf.urls.static import static # Import static helper
+from django.conf import settings
+from django.conf.urls.static import static
+from main import views as main_views # Import main views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include("api.urls")),
-    path('', include("main.urls")),
-    path('login/', auth_views.LoginView.as_view(template_name='login.html'), name='login'), # New login URL
-    path('logout/', auth_views.LogoutView.as_view(), name='logout'), # New logout URL
+    path('', main_views.landing_page, name='landing_page'), # New root URL for landing page
+    path('add-load/', main_views.public_add_load, name='public_add_load'),
+    path('add-load/success/', main_views.public_add_load_success, name='public_add_load_success'),
+    path('privacy-policy/<str:lang_code>/', main_views.privacy_policy_view, name='privacy_policy'),
+    path('dashboard/', include("main.urls")), # Dashboard URLs are now under /dashboard/
+    path('login/', auth_views.LoginView.as_view(template_name='login.html'), name='login'),
+    path('logout/', auth_views.LogoutView.as_view(next_page='login'), name='logout'),
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
-    # Optional UI:
     path('api/schema/swagger-ui/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('api/schema/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
 ]

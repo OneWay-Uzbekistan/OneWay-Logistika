@@ -1,89 +1,270 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load main_extras %}
+
+{% block extra_head %}
+    {{ block.super }}
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="{{ 'unpkg.com/leaflet@1.9.4/dist/leaflet.css'|force_https }}"
+     integrity="sha256-p4NxAoJBhpmA9Dt6JVuCantidadWl5W9scxJZbIZLCBsynU="
+     crossorigin=""/>
+    <!-- Leaflet MarkerCluster CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
+    <!-- Alpine.js for dropdowns -->
+    <script defer src="{{ 'cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js'|force_https }}"></script>
+    <style>
+        .nav-link.active {
+            background-color: #4a5568; /* gray-700 for active state */
+            color: #fff;
+        }
+        .nav-link.active i {
+            color: #fff;
+        }
+    </style>
+{% endblock %}
 
 {% block body_content %}
-    <div class="flex h-screen bg-gray-200 dark:bg-gray-800">
-        <!-- Sidebar -->
-        <div id="sidebar" class="w-64 bg-gray-800 dark:bg-gray-900 text-white p-5 absolute sm:relative md:w-64 sm:w-0 transition-all duration-300 ease-in-out z-20">
+    <div class="flex h-screen bg-gray-200 dark:bg-gray-800 font-sans">
+    <!-- Sidebar -->
+    <div id="sidebar" class="w-64 bg-gray-800 dark:bg-gray-900 text-white p-5 absolute inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 transition-transform duration-300 ease-in-out z-20 flex flex-col">
+        <div class="flex-shrink-0">
             <div class="flex justify-between items-center mb-10">
                 <h1 class="text-2xl font-bold">Logistika</h1>
-                <button id="close-sidebar" class="sm:hidden text-2xl">&times;</button>
+                <button id="close-sidebar" class="md:hidden text-2xl">&times;</button>
             </div>
-            <nav>
-                <a href="{% url 'dashboard' %}" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
-                    <i class="fas fa-tachometer-alt mr-3"></i> Boshqaruv paneli
+        </div>
+        <div class="overflow-y-auto flex-grow">
+            <nav x-data="{ 
+                    trucksOpen: ['trucks_list', 'manual_trucks_list'].includes('{{ request.resolver_match.url_name }}')
+                }">
+                {% if request.user.role == 'SUPERUSER' %}
+                <a href="{% url 'dashboard' %}" data-url-name="dashboard" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-tachometer-alt mr-3"></i> Asosiy bo'lim
                 </a>
-                <a href="{% url 'trucks_list' %}" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
-                    <i class="fas fa-truck mr-3"></i> Yuk mashinalari
-                </a>
-                <a href="{% url 'map_view' %}" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                <!-- Trucks Dropdown -->
+                <div class="my-2">
+                    <button @click="trucksOpen = !trucksOpen" data-url-name-parent="trucks_list,manual_trucks_list" class="nav-link w-full flex justify-between items-center py-2.5 px-4 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200 focus:outline-none">
+                        <span class="flex items-center">
+                            <i class="fas fa-truck mr-3"></i>
+                            Yuk mashinalari
+                        </span>
+                        <i class="fas" :class="{'fa-chevron-down': !trucksOpen, 'fa-chevron-up': trucksOpen}"></i>
+                    </button>
+                    <div x-show="trucksOpen" x-transition class="pl-4">
+                        <a href="{% url 'trucks_list' %}" data-url-name="trucks_list" class="nav-link flex items-center py-2.5 px-4 my-1 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                            <i class="fas fa-satellite-dish mr-3"></i> Raqamli
+                        </a>
+                        <a href="{% url 'manual_trucks_list' %}" data-url-name="manual_trucks_list" class="nav-link flex items-center py-2.5 px-4 my-1 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                            <i class="fas fa-pencil-alt mr-3"></i> Qo'lbola
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+                <a href="{% url 'map_view' %}" data-url-name="map_view" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
                     <i class="fas fa-map-marked-alt mr-3"></i> Xarita
                 </a>
-                <a href="{% url 'shippers_list' %}" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                <a href="{% url 'shippers_list' %}" data-url-name="shippers_list" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
                     <i class="fas fa-users mr-3"></i> Yuk beruvchilar
                 </a>
-                <a href="{% url 'reports_view' %}" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                {% if request.user.role == 'SUPERUSER' or request.user.role == 'DISPATCHER' %}
+                <a href="{% url 'assigned_tasks_list' %}" data-url-name="assigned_tasks_list" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-list-alt mr-3"></i> Biriktirilganlar
+                </a>
+                {% endif %}
+                {% if request.user.role == 'SUPERUSER' %}
+                <a href="{% url 'reports_view' %}" data-url-name="reports_view" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
                     <i class="fas fa-chart-line mr-3"></i> Hisobotlar
                 </a>
-                <a href="{% url 'settings' %}" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                <a href="{% url 'debtors_management' %}" data-url-name="debtors_management" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-file-invoice-dollar mr-3"></i> Qarzdorlar
+                </a>
+                <a href="{% url 'history_list' %}" data-url-name="history_list" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-history mr-3"></i> Tarix
+                </a>
+                {% endif %}
+                {% if request.user.role == 'SUPERUSER' %}
+                <a href="{% url 'workers_list' %}" data-url-name="workers_list" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-users-cog mr-3"></i> Ishchilar
+                </a>
+                <a href="{% url 'salaries_list' %}" data-url-name="salaries_list" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-wallet mr-3"></i> Maosh
+                </a>
+                <a href="{% url 'salary_payments_history' %}" data-url-name="salary_payments_history" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-history mr-3"></i> Maoshlar tarixi
+                </a>
+                <a href="{% url 'settings' %}" data-url-name="settings" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
                     <i class="fas fa-cog mr-3"></i> Sozlamalar
                 </a>
+                <a href="{% url 'manage_landing_page' %}" data-url-name="manage_landing_page" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fas fa-file-alt mr-3"></i> Landing Page
+                </a>
+                <a href="{% url 'manage_telegram_bot' %}" data-url-name="manage_telegram_bot" class="nav-link flex items-center py-2.5 px-4 my-2 rounded-md hover:bg-gray-700 dark:hover:bg-gray-600 transition duration-200">
+                    <i class="fab fa-telegram-plane mr-3"></i> Telegram Bot
+                </a>
+                {% endif %}
             </nav>
         </div>
-
-        <!-- Main Content -->
-        <div class="flex-1 flex flex-col overflow-hidden">
-            <!-- Topbar -->
-            <header class="flex justify-between items-center p-4 bg-white dark:bg-gray-800 border-b dark:border-gray-700">
-                <div>
-                    <button id="open-sidebar" class="sm:hidden text-gray-600 dark:text-gray-300">
-                        <i class="fas fa-bars text-2xl"></i>
-                    </button>
-                </div>
-                <div class="flex items-center">
-                    <button id="theme-toggle" class="text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white mr-4">
-                        <i id="theme-icon-sun" class="fas fa-sun hidden"></i>
-                        <i id="theme-icon-moon" class="fas fa-moon"></i>
-                    </button>
-                      <div class="relative">
-                          <button id="admin-dropdown-button" class="flex items-center text-gray-600 dark:text-gray-300 focus:outline-none">
-                              {% if admin_user_profile_picture_url %}
-                                  <img src="{{ admin_user_profile_picture_url }}" alt="{{ admin_user_full_name }}" class="w-8 h-8 rounded-full mr-2 object-cover">
-                              {% else %}
-                                  <!-- Default user icon when no profile picture -->
-                                  <div class="w-8 h-8 rounded-full mr-2 bg-gray-300 dark:bg-gray-600 flex items-center justify-center">
-                                      <i class="fas fa-user text-gray-600 dark:text-gray-300"></i>
-                                  </div>
-                              {% endif %}
-                              <span>{{ admin_user_full_name }}</span>
-                              <i class="fas fa-chevron-down ml-1 text-sm"></i>
-                          </button>
-                          <!-- Admin Dropdown Menu -->
-                          <div id="admin-dropdown-menu" class="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-700 rounded-md shadow-lg py-1 z-20 hidden">
-                              <form action="{% url 'logout' %}" method="post" class="block">
-                                  {% csrf_token %}
-                                  <button type="submit" class="block w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600">Foydalanuvchilarni almashtirish</button>
-                              </form>
-                              <form action="{% url 'logout' %}" method="post" class="block">
-                                  {% csrf_token %}
-                                  <button type="submit" id="logout-button" class="block w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600">Chiqish</button>
-                              </form>
-                          </div>
-                      </div>
-                </div>
-            </header>
-
-            <!-- Page Specific Content -->
-            {% block content %}
-            {% endblock %}
-        </div>
     </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <!-- Topbar -->
+        <header class="flex justify-between items-center p-4 bg-white dark:bg-gray-800 border-b dark:border-gray-700 flex-shrink-0">
+            <div>
+                <button id="open-sidebar" class="md:hidden text-gray-600 dark:text-gray-300">
+                    <i class="fas fa-bars text-2xl"></i>
+                </button>
+            </div>
+            <div class="flex items-center">
+                <button id="theme-toggle" class="text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white mr-4">
+                    <i id="theme-icon-sun" class="fas fa-sun hidden"></i>
+                    <i id="theme-icon-moon" class="fas fa-moon"></i>
+                </button>
+                  <div class="relative">
+                      <button id="admin-dropdown-button" class="flex items-center text-gray-600 dark:text-gray-300 focus:outline-none">
+                          {% if admin_user_profile_picture_url %}
+                              <img src="{{ admin_user_profile_picture_url }}" alt="{{ admin_user_full_name }}" class="w-8 h-8 rounded-full mr-2 object-cover">
+                          {% else %}
+                              <!-- Default user icon when no profile picture -->
+                              <div class="w-8 h-8 rounded-full mr-2 bg-gray-300 dark:bg-gray-600 flex items-center justify-center">
+                                  <i class="fas fa-user text-gray-600 dark:text-gray-300"></i>
+                              </div>
+                          {% endif %}
+                          <span>{{ admin_user_full_name }}</span>
+                          <i class="fas fa-chevron-down ml-1 text-sm"></i>
+                      </button>
+                      <!-- Admin Dropdown Menu -->
+                      <div id="admin-dropdown-menu" class="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-700 rounded-md shadow-lg py-1 z-20 hidden">
+                          <form action="{% url 'logout' %}" method="post" class="block">
+                              {% csrf_token %}
+                              <button type="submit" id="logout-button" class="block w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600">Chiqish</button>
+                          </form>
+                      </div>
+                  </div>
+            </div>
+        </header>
+
+        <!-- Page Specific Content -->
+        <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-200 dark:bg-gray-700">
+            <div class="container mx-auto px-6 py-8">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+</div>
 {% endblock body_content %}
 
 {% block extra_js %}
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+     crossorigin=""></script>
+    <!-- Leaflet MarkerCluster JS -->
+    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+    <script src="{% static 'main/js/map_logic.js' %}" defer></script>
     <script defer src="{% static 'main/main.js' %}"></script>
     {{ trucks_for_map|json_script:"initial-trucks-data" }}
-    {{ monthly_revenue_data|json_script:"monthly-revenue-data" }}
-    {{ shipments_chart_data|json_script:"shipments-chart-data" }}
-    {{ truck_status_chart_data|json_script:"truck-status-chart-data" }}
+    {{ drivers_for_map|json_script:"initial-drivers-data" }}
+
+    {% if weekly_summary_chart_data %}{{ weekly_summary_chart_data|json_script:"weekly-summary-data" }}{% endif %}
+    {% if truck_status_chart_data %}{{ truck_status_chart_data|json_script:"truck-status-data" }}{% endif %}
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Admin Dropdown Toggle
+            const dropdownButton = document.getElementById('admin-dropdown-button');
+            const dropdownMenu = document.getElementById('admin-dropdown-menu');
+            if (dropdownButton && dropdownMenu) {
+                dropdownButton.addEventListener('click', function(event) {
+                    event.stopPropagation();
+                    dropdownMenu.classList.toggle('hidden');
+                });
+            }
+
+            // Hide dropdown if clicked outside
+            document.addEventListener('click', function(event) {
+                if (dropdownMenu && !dropdownMenu.classList.contains('hidden') && !dropdownButton.contains(event.target)) {
+                    dropdownMenu.classList.add('hidden');
+                }
+            });
+
+            // Highlight active nav link
+            const currentUrlName = "{{ request.resolver_match.url_name }}";
+            document.querySelectorAll('.nav-link').forEach(link => {
+                const linkUrlName = link.dataset.urlName;
+                const parentUrlNames = link.dataset.urlNameParent;
+
+                // Direct match
+                if (linkUrlName && linkUrlName === currentUrlName) {
+                    link.classList.add('active');
+                }
+                
+                // Parent match for dropdown button
+                if (parentUrlNames && parentUrlNames.split(',').includes(currentUrlName)) {
+                    link.classList.add('active');
+                }
+            });
+
+            // Weekly Financial Summary Chart (Doughnut)
+            try {
+                const weeklySummaryDataEl = document.getElementById('weekly-summary-data');
+                if (weeklySummaryDataEl) {
+                    const weeklySummaryData = JSON.parse(weeklySummaryDataEl.textContent);
+                    const weeklyCtx = document.getElementById('weeklySummaryChart').getContext('2d');
+                    new Chart(weeklyCtx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: weeklySummaryData.labels, // Updated labels
+                            datasets: [{
+                                label: 'Haftalik Xulosa',
+                                data: weeklySummaryData.data,
+                                backgroundColor: [
+                                    'rgba(75, 192, 192, 0.7)', // Jami Aylanma
+                                    'rgba(54, 162, 235, 0.7)', // Kompaniya Yalpi Ulushi
+                                    'rgba(255, 206, 86, 0.7)', // Dispatcher Maoshi
+                                    'rgba(153, 102, 255, 0.7)', // Kompaniya Sof Foydasi
+                                ],
+                                borderColor: '#ffffff',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                        }
+                    });
+                }
+            } catch (e) { console.error("Error rendering weekly summary chart:", e); }
+
+            // Trucks Status Chart (Pie)
+            try {
+                const truckStatusDataEl = document.getElementById('truck-status-data');
+                const trucksStatusCanvas = document.getElementById('trucksStatusChart');
+                if (truckStatusDataEl && trucksStatusCanvas) {
+                    const truckStatusChartData = JSON.parse(truckStatusDataEl.textContent);
+                    const trucksStatusCtx = trucksStatusCanvas.getContext('2d');
+                    new Chart(trucksStatusCtx, {
+                        type: 'pie',
+                        data: {
+                            labels: truckStatusChartData.labels, // Updated labels: 'Faol', 'Nofaol'
+                            datasets: [{
+                                data: truckStatusChartData.data,
+                                backgroundColor: [
+                                    'rgba(40, 167, 69, 0.8)', // Faol (Green)
+                                    'rgba(108, 117, 125, 0.8)', // Nofaol (Gray)
+                                ],
+                                borderColor: '#fff',
+                            }]
+                        },
+                         options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                        }
+                    });
+                }
+            } catch(e) { console.error("Error rendering truck status chart:", e); }
+        });
+    </script>
 {% endblock extra_js %}

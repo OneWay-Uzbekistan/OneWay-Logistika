@@ -1,0 +1,115 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+{% load humanize %}
+{% load main_extras %}
+
+{% block title %}Maosh Tafsilotlari: {{ dispatcher.full_name }}{% endblock %}
+
+{% block content %}
+<main class="page-content flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+    <div class="container mx-auto">
+        <h2 class="text-3xl font-semibold text-gray-800 dark:text-white mb-6">Maosh Tafsilotlari: {{ dispatcher.full_name|default:dispatcher.username }}</h2>
+
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md mb-8">
+            <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4 border-b dark:border-gray-700 pb-3">Hisobot davri</h3>
+            <form method="get" class="flex items-center space-x-4 mb-4">
+                <label for="start_date" class="block text-gray-700 dark:text-gray-300 text-sm font-bold">Dan:</label>
+                <input type="date" id="start_date" name="start_date" value="{{ start_date|date:'Y-m-d' }}"
+                       class="mt-1 block px-3 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm dark:text-gray-200">
+                
+                <label for="end_date" class="block text-gray-700 dark:text-gray-300 text-sm font-bold">Gacha:</label>
+                <input type="date" id="end_date" name="end_date" value="{{ end_date|date:'Y-m-d' }}"
+                       class="mt-1 block px-3 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm dark:text-gray-200">
+                
+                <button type="submit" class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition-colors">Ko'rsatish</button>
+            </form>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <div class="bg-gray-50 dark:bg-slate-800 p-4 rounded-md shadow-sm">
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Jami vazifalar</p>
+                    <p class="text-2xl font-bold text-gray-800 dark:text-white">{{ completed_tasks|length }}</p>
+                </div>
+                <div class="bg-gray-50 dark:bg-slate-800 p-4 rounded-md shadow-sm">
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Kompaniya yalpi ulushi</p>
+                    <p class="text-2xl font-bold text-gray-800 dark:text-white">{{ total_company_revenue|floatformat:"0"|intcomma }} so'm</p>
+                </div>
+                <div class="bg-gray-50 dark:bg-slate-800 p-4 rounded-md shadow-sm">
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Kompaniya sof foydasi</p>
+                    <p class="text-2xl font-bold text-gray-800 dark:text-white">{{ total_company_net_profit|floatformat:"0"|intcomma }} so'm</p>
+                </div>
+                <div class="bg-green-50 dark:bg-green-900 p-4 rounded-md shadow-sm">
+                    <p class="text-sm text-green-700 dark:text-green-300">Dispatcher maoshi</p>
+                    <p class="text-2xl font-bold text-green-800 dark:text-green-100">{{ total_dispatcher_payout|floatformat:"0"|intcomma }} so'm</p>
+                </div>
+            </div>
+
+            <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4 border-b dark:border-gray-700 pb-3">Bajarilgan vazifalar</h3>
+            {% if not completed_tasks %}
+                <div class="bg-blue-100 border-l-4 border-blue-500 text-blue-700 p-4" role="alert">
+                    <p class="font-bold">Hech qanday vazifa topilmadi!</p>
+                    <p>Tanlangan davr uchun bajarilgan vazifalar mavjud emas.</p>
+                </div>
+            {% else %}
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead class="bg-gray-50 dark:bg-slate-800">
+                            <tr>
+                                <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Vazifa ID</th>
+                                <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Sana</th>
+                                <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Yuk</th>
+                                <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Jami narx</th>
+                                <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Kompaniya yalpi ulushi</th>
+                                <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Kompaniya sof foydasi</th>
+                                <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Dispatcher ulushi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for task in completed_tasks %}
+                            <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-800">
+                                <td class="p-4 text-gray-700 dark:text-gray-400">#{{ task.id }}</td>
+                                <td class="p-4 text-gray-700 dark:text-gray-400">{{ task.date|date:"Y-m-d" }}</td>
+                                <td class="p-4 text-gray-800 dark:text-gray-200">{{ task.load.name }}</td>
+                                <td class="p-4 text-gray-700 dark:text-gray-400">{{ task.price|floatformat:"0"|intcomma }} so'm</td>
+                                <td class="p-4 text-gray-700 dark:text-gray-400">{{ task.company_share|floatformat:"0"|intcomma }} so'm</td>
+                                <td class="p-4 text-gray-700 dark:text-gray-400 font-semibold">
+                                    {% if task.company_net_profit > 0 %}
+                                        {{ task.company_net_profit|floatformat:"0"|intcomma }} so'm
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td class="p-4 font-semibold {% if task.dispatcher_paid %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %}">
+                                    {% if task.dispatcher_share > 0 %}
+                                        {{ task.dispatcher_share|floatformat:"0"|intcomma }} so'm
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+
+            <div class="mt-8 pt-4 border-t dark:border-gray-700 flex justify-end">
+                {% if can_mark_as_paid %}
+                <form action="{% url 'mark_salary_paid' dispatcher.id %}" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="start_date" value="{{ start_date|date:'Y-m-d' }}">
+                    <input type="hidden" name="end_date" value="{{ end_date|date:'Y-m-d' }}">
+                    <input type="hidden" name="total_amount" value="{{ total_dispatcher_payout }}">
+                    <button type="submit" class="bg-green-500 text-white py-2 px-4 rounded-md hover:bg-green-600 transition-colors">
+                        <i class="fas fa-money-bill-wave mr-2"></i> Maoshni to'landi deb belgilash
+                    </button>
+                </form>
+                {% else %}
+                <span class="px-4 py-2 text-green-700 dark:text-green-300 bg-green-100 dark:bg-green-900 rounded-md font-semibold">
+                    <i class="fas fa-check-circle mr-2"></i> Bu davr uchun to'lanmagan maoshlar yo'q
+                </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock content %}

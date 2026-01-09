@@ -9,22 +9,44 @@
         <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md">
             <form method="post">
                 {% csrf_token %}
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {% for field in form %}
-                        <div>
-                            <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="{{ field.id_for_label }}">{{ field.label }}</label>
-                            {{ field }}
-                            {% if field.errors %}
-                                {% for error in field.errors %}
-                                    <p class="text-red-500 text-xs italic">{{ error }}</p>
-                                {% endfor %}
-                            {% endif %}
-                        </div>
-                    {% endfor %}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="{{ form.driver_profile.id_for_label }}">Haydovchi profili</label>
+                        {{ form.driver_profile }}
+                        {% if form.driver_profile.errors %}{% for error in form.driver_profile.errors %}<p class="text-red-500 text-xs italic">{{ error }}</p>{% endfor %}{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="{{ form.license_plate.id_for_label }}">Davlat raqami</label>
+                        {{ form.license_plate }}
+                        {% if form.license_plate.errors %}{% for error in form.license_plate.errors %}<p class="text-red-500 text-xs italic">{{ error }}</p>{% endfor %}{% endif %}
+                    </div>
                 </div>
-                <div class="mt-6">
-                    <button type="submit" class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600">Saqlash</button>
-                    <a href="{% url 'trucks_list' %}" class="bg-gray-200 text-gray-800 py-2 px-4 rounded-md hover:bg-gray-300">Bekor qilish</a>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="{{ form.vehicle_type.id_for_label }}">Mashina turi</label>
+                        {{ form.vehicle_type }}
+                        {% if form.vehicle_type.errors %}{% for error in form.vehicle_type.errors %}<p class="text-red-500 text-xs italic">{{ error }}</p>{% endfor %}{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="{{ form.capacity.id_for_label }}">Sig'imi</label>
+                        {{ form.capacity }}
+                        {% if form.capacity.errors %}{% for error in form.capacity.errors %}<p class="text-red-500 text-xs italic">{{ error }}</p>{% endfor %}{% endif %}
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="{{ form.conditions.id_for_label }}">Shartlar</label>
+                    {{ form.conditions }}
+                    {% if form.conditions.errors %}{% for error in form.conditions.errors %}<p class="text-red-500 text-xs italic">{{ error }}</p>{% endfor %}{% endif %}
+                </div>
+                <div class="mt-4">
+                    <label class="inline-flex items-center">
+                        {{ form.is_active }}
+                        <span class="ml-2 text-gray-700 dark:text-gray-300">Aktiv</span>
+                    </label>
+                    {% if form.is_active.errors %}{% for error in form.is_active.errors %}<p class="text-red-500 text-xs italic">{{ error }}</p>{% endfor %}{% endif %}
+                </div>
+                <div class="flex justify-end mt-6">
+                    <button type="submit" class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition-colors">Saqlash</button>
                 </div>
             </form>
         </div>

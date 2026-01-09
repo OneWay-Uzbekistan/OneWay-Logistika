@@ -151,6 +151,50 @@
                         <button type="submit" name="create_superuser" class="bg-purple-500 text-white font-bold py-2 px-6 rounded-md hover:bg-purple-600 transition-colors">Superfoydalanuvchi yaratish</button>
                     </div>
                 </form>
+
+                <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4 border-b dark:border-gray-700 pb-3 mt-8">Kompaniya Sozlamalari</h3>
+                <form method="post" id="company-settings-form" action="{% url 'settings' %}">
+                    {% csrf_token %}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="{{ company_settings_form.profit_percentage.id_for_label }}">Kompaniya Foyda Foizi (%)</label>
+                            {{ company_settings_form.profit_percentage }}
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Kompaniya har bir vazifadan oladigan ulush foizi.</p>
+                            {% if company_settings_form.profit_percentage.errors %}
+                                {% for error in company_settings_form.profit_percentage.errors %}
+                                    <p class="text-red-500 text-xs italic">{{ error }}</p>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="mt-6 text-right">
+                        <button type="submit" name="company_settings_update" class="bg-blue-500 text-white font-bold py-2 px-6 rounded-md hover:bg-blue-600 transition-colors">Foizni Saqlash</button>
+                    </div>
+                </form>
+
+                <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4 border-b dark:border-gray-700 pb-3 mt-8">Yuk Yaroqlilik Muddati</h3>
+                <form id="load-expiration-form">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="expiration-days">Kun</label>
+                            <input type="number" id="expiration-days" min="0" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 dark:text-gray-300 dark:bg-slate-800 leading-tight focus:outline-none focus:shadow-outline">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="expiration-hours">Soat</label>
+                            <input type="number" id="expiration-hours" min="0" max="23" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 dark:text-gray-300 dark:bg-slate-800 leading-tight focus:outline-none focus:shadow-outline">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" for="expiration-minutes">Daqiqa</label>
+                            <input type="number" id="expiration-minutes" min="0" max="59" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 dark:text-gray-300 dark:bg-slate-800 leading-tight focus:outline-none focus:shadow-outline">
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Yuklar ushbu muddatdan keyin avtomatik ravishda o'chiriladi. Avto-o'chirishni o'chirish uchun 0 ga qo'ying.</p>
+                    <div id="load-expiration-message" class="mt-4 text-sm"></div>
+                    <div class="mt-6 text-right">
+                        <button type="submit" class="bg-blue-500 text-white font-bold py-2 px-6 rounded-md hover:bg-blue-600 transition-colors">Saqlash</button>
+                    </div>
+                </form>
+
             </div>
             <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md">
                 <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4 border-b dark:border-gray-700 pb-3">Bildirishnomalar</h3>
@@ -167,3 +211,68 @@
     </div>
 </main>
 {% endblock content %}
+{% block extra_js %}
+{{ block.super }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('load-expiration-form');
+    const daysInput = document.getElementById('expiration-days');
+    const hoursInput = document.getElementById('expiration-hours');
+    const minutesInput = document.getElementById('expiration-minutes');
+    const messageDiv = document.getElementById('load-expiration-message');
+
+    // Fetch and populate current settings
+    fetch('/api/load-settings/')
+        .then(response => response.json())
+        .then(data => {
+            const totalSeconds = data.expiration_time_seconds || 0;
+            const days = Math.floor(totalSeconds / 86400);
+            const hours = Math.floor((totalSeconds % 86400) / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+
+            daysInput.value = days;
+            hoursInput.value = hours;
+            minutesInput.value = minutes;
+        })
+        .catch(error => console.error('Error fetching load settings:', error));
+
+    form.addEventListener('submit', function(event) {
+        event.preventDefault();
+        messageDiv.textContent = '';
+        messageDiv.className = 'mt-4 text-sm';
+
+        const days = parseInt(daysInput.value) || 0;
+        const hours = parseInt(hoursInput.value) || 0;
+        const minutes = parseInt(minutesInput.value) || 0;
+
+        const totalSeconds = (days * 86400) + (hours * 3600) + (minutes * 60);
+
+        fetch('/api/load-settings/update_settings/', {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                expiration_time_seconds: totalSeconds
+            })
+        })
+        .then(response => {
+            if (response.ok) {
+                return response.json();
+            }
+            throw new Error('Network response was not ok.');
+        })
+        .then(data => {
+            messageDiv.textContent = 'Sozlamalar muvaffaqiyatli saqlandi!';
+            messageDiv.classList.add('text-green-500');
+        })
+        .catch(error => {
+            console.error('Error updating settings:', error);
+            messageDiv.textContent = 'Xatolik yuz berdi. Iltimos qaytadan urining.';
+            messageDiv.classList.add('text-red-500');
+        });
+    });
+});
+</script>
+{% endblock extra_js %}

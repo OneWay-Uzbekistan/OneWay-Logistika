@@ -1,44 +1,42 @@
 document.addEventListener('DOMContentLoaded', function () {
-    // --- Add Load Modal Logic ---
-    const addLoadModal = document.getElementById('add-load-modal');
-    const openAddLoadModalBtn = document.getElementById('open-add-load-modal');
-    const closeAddLoadModalBtn = document.getElementById('close-add-load-modal');
-    const cancelAddLoadModalBtn = document.getElementById('cancel-add-load-modal');
+    // --- Sidebar Toggle Logic ---
+    const sidebar = document.getElementById('sidebar');
+    const openSidebarBtn = document.getElementById('open-sidebar');
+    const closeSidebarBtn = document.getElementById('close-sidebar');
+    let overlay = null;
 
-    function openAddLoadModal() {
-        if (addLoadModal) {
-            addLoadModal.classList.remove('hidden');
-            console.log('Add Load Modal opened!'); // Debugging log
-        } else {
-            console.log('Add Load Modal element not found!'); // Debugging log
+    const openSidebar = () => {
+        if (sidebar) {
+            sidebar.classList.remove('-translate-x-full');
+            // Create and show overlay
+            if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.className = 'fixed inset-0 bg-black bg-opacity-50 z-10 md:hidden';
+                overlay.id = 'sidebar-overlay';
+                document.body.appendChild(overlay);
+                overlay.addEventListener('click', closeSidebar);
+            }
+            overlay.classList.remove('hidden');
         }
-    }
+    };
 
-    function closeAddLoadModal() {
-        if (addLoadModal) {
-            addLoadModal.classList.add('hidden');
-            console.log('Add Load Modal closed!'); // Debugging log
+    const closeSidebar = () => {
+        if (sidebar) {
+            sidebar.classList.add('-translate-x-full');
+            // Hide overlay
+            if (overlay) {
+                overlay.classList.add('hidden');
+            }
         }
+    };
+
+    if (openSidebarBtn) {
+        openSidebarBtn.addEventListener('click', openSidebar);
+    }
+    if (closeSidebarBtn) {
+        closeSidebarBtn.addEventListener('click', closeSidebar);
     }
 
-    if (openAddLoadModalBtn) {
-        openAddLoadModalBtn.addEventListener('click', openAddLoadModal);
-        console.log('Event listener attached to openAddLoadModalBtn.'); // Debugging log
-    } else {
-        console.log('openAddLoadModalBtn element not found!'); // Debugging log
-    }
-
-    if (closeAddLoadModalBtn) {
-        closeAddLoadModalBtn.addEventListener('click', closeAddLoadModal);
-        console.log('Event listener attached to closeAddLoadModalBtn.'); // Debugging log
-    }
-
-    if (cancelAddLoadModalBtn) {
-        cancelAddLoadModalBtn.addEventListener('click', closeAddLoadModal);
-        console.log('Event listener attached to cancelAddLoadModalBtn.'); // Debugging log
-    }
-
-    console.log('main.js DOMContentLoaded fired for Add Load Modal debugging.'); // Debugging log
 
     // --- Dark/Light Mode Toggle Logic ---
     const themeToggleBtn = document.getElementById('theme-toggle');

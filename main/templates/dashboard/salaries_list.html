@@ -1,0 +1,75 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+{% load humanize %}
+{% load main_extras %}
+
+{% block title %}Maoshlar Ro'yxati{% endblock %}
+
+{% block content %}
+<main class="page-content flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+    <div class="container mx-auto">
+        <h2 class="text-3xl font-semibold text-gray-800 dark:text-white mb-6">Maoshlar Ro'yxati</h2>
+
+        <!-- Search Form -->
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-lg shadow-md mb-6">
+            <form method="GET" action="">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <input type="text" name="search" placeholder="Ism yoki telefon raqami bo'yicha qidirish..." class="p-2 border dark:border-gray-600 rounded-md col-span-1 md:col-span-3 bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200" value="{{ search_query }}">
+                    <button type="submit" class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600">Qidirish</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead class="bg-gray-50 dark:bg-slate-800">
+                        <tr>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">ID</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">To'liq Ism</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Telefon raqami</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300">To'lanmagan Ulush</th>
+                            <th class="p-4 font-medium text-gray-600 dark:text-gray-300 text-center">Amallar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for dispatcher in dispatchers %}
+                        <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-800">
+                            <td class="p-4 text-gray-700 dark:text-gray-400">#{{ dispatcher.id }}</td>
+                            <td class="p-4 text-gray-800 dark:text-gray-200">
+                                <div class="flex items-center">
+                                    {% if dispatcher.profile_picture %}
+                                        <img src="{{ dispatcher.profile_picture.url }}" alt="{{ dispatcher.full_name }}" class="w-10 h-10 rounded-full mr-3 object-cover">
+                                    {% else %}
+                                        <div class="w-10 h-10 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center mr-3">
+                                            <i class="fas fa-user text-gray-500"></i>
+                                        </div>
+                                    {% endif %}
+                                    <div>
+                                        <p class="font-semibold">{{ dispatcher.full_name|default:dispatcher.username }}</p>
+                                        <p class="text-sm text-gray-500">{{ dispatcher.email }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="p-4 text-gray-700 dark:text-gray-400">{{ dispatcher.phone_number|default:'N/A' }}</td>
+                            <td class="p-4 text-gray-700 dark:text-gray-400 font-semibold">{{ dispatcher.total_unpaid_share|to_int|intcomma }} so'm</td>
+                            <td class="p-4 text-center">
+                                <a href="{% url 'salary_detail' dispatcher.id %}" class="bg-blue-500 text-white py-1 px-3 rounded-md hover:bg-blue-600 text-sm">
+                                    <i class="fas fa-eye mr-1"></i> Tafsilotlar
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="p-4 text-center text-gray-500 dark:text-gray-400">
+                                Dispatcherlar topilmadi.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock content %}

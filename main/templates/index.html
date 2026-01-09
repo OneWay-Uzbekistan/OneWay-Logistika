@@ -1,0 +1,176 @@
+{% load static %}
+{% load main_extras %}
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oneway - {{ content.hero_title }}</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚚</text></svg>">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: { light: '#2563EB', dark: '#3B82F6' },
+                        secondary: { light: '#22D3EE', dark: '#67E8F9' }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-700 dark:text-gray-300 font-sans antialiased">
+
+    <header class="bg-white/90 dark:bg-gray-800/90 backdrop-blur-lg shadow-sm sticky top-0 z-50 transition-colors duration-300">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="#" class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary-light to-secondary-light dark:from-primary-dark dark:to-secondary-dark">Oneway</a>
+            <div class="hidden md:flex items-center space-x-8">
+                <a href="#for-shippers" class="text-gray-600 dark:text-gray-300 hover:text-primary-light dark:hover:text-primary-dark transition-colors">Yuk Beruvchilar Uchun</a>
+                <a href="#for-drivers" class="text-gray-600 dark:text-gray-300 hover:text-primary-light dark:hover:text-primary-dark transition-colors">Haydovchilar Uchun</a>
+                <a href="#about" class="text-gray-600 dark:text-gray-300 hover:text-primary-light dark:hover:text-primary-dark transition-colors">Biz Haqimizda</a>
+                <a href="#contact" class="text-gray-600 dark:text-gray-300 hover:text-primary-light dark:hover:text-primary-dark transition-colors">Aloqa</a>
+            </div>
+            <div class="flex items-center space-x-3">
+                <button id="theme-toggle" class="p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none">
+                    <svg id="theme-toggle-dark-icon" class="h-6 w-6 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    <svg id="theme-toggle-light-icon" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                </button>
+                <button id="mobile-menu-button" class="md:hidden p-2 rounded-md text-gray-500 dark:text-gray-400">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+                </button>
+            </div>
+        </nav>
+        <!-- Mobile menu -->
+        <div id="mobile-menu" class="md:hidden hidden bg-white dark:bg-gray-800 shadow-lg py-2 px-6">
+            <div class="flex flex-col space-y-2">
+                <a href="#for-shippers" class="mobile-link block py-2 px-3 text-base text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-md">Yuk Beruvchilar Uchun</a>
+                <a href="#for-drivers" class="mobile-link block py-2 px-3 text-base text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-md">Haydovchilar Uchun</a>
+                <a href="#about" class="mobile-link block py-2 px-3 text-base text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-md">Biz Haqimizda</a>
+                <a href="#contact" class="mobile-link block py-2 px-3 text-base text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-md">Aloqa</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section id="hero-section" class="relative bg-white dark:bg-gray-900 py-24 sm:py-32">
+            {% if content.hero_image and content.hero_image.url %}
+                <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('{{ content.hero_image.url }}');"></div>
+                <div class="absolute inset-0 bg-black opacity-50"></div>
+            {% else %}
+                <div class="absolute inset-0 bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-900/20 dark:to-cyan-900/20 opacity-50"></div>
+            {% endif %}
+            <div class="container mx-auto px-6 text-center relative">
+                <h1 class="text-4xl md:text-6xl font-extrabold text-white !leading-tight" style="text-shadow: 2px 2px 8px rgba(0,0,0,0.7);">{{ content.hero_title }}</h1>
+                <p class="mt-6 text-lg md:text-xl text-gray-200 max-w-2xl mx-auto" style="text-shadow: 1px 1px 4px rgba(0,0,0,0.7);">{{ content.hero_subtitle }}</p>
+            </div>
+        </section>
+
+        <section id="for-shippers" class="py-24 bg-gray-100 dark:bg-gray-900/50">
+            <div class="container mx-auto px-6">
+                <div class="flex flex-col md:flex-row items-center gap-12">
+                    <div class="md:w-1/2">
+                        <span class="font-bold text-primary-light dark:text-primary-dark">Yuk Beruvchilar Uchun</span>
+                        <h2 class="text-3xl md:text-4xl font-bold my-3 text-gray-900 dark:text-white">{{ content.shippers_title }}</h2>
+                        <p class="text-gray-600 dark:text-gray-400 leading-relaxed mb-6">{{ content.shippers_description }}</p>
+                        <ul class="space-y-4">
+                            <li class="flex items-center"><svg class="w-6 h-6 text-green-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><span>{{ content.shippers_feature1 }}</span></li>
+                            <li class="flex items-center"><svg class="w-6 h-6 text-green-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><span>{{ content.shippers_feature2 }}</span></li>
+                            <li class="flex items-center"><svg class="w-6 h-6 text-green-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><span>{{ content.shippers_feature3 }}</span></li>
+                        </ul>
+                        <div class="mt-8">
+                            <a href="{% url 'public_add_load' %}" class="inline-block bg-blue-600 text-white font-bold text-lg px-8 py-4 rounded-full shadow-lg hover:bg-blue-700 transition-transform transform hover:scale-105">
+                                Yuk E'lon Qilish
+                            </a>
+                        </div>
+                    </div>
+                    <div class="md:w-1/2">
+                         {% if content.shippers_image and content.shippers_image.url %}
+                            <img src="{{ content.shippers_image.url }}" alt="Shipper managing logistics" class="rounded-2xl shadow-2xl">
+                         {% else %}
+                            <img src="https://picsum.photos/seed/picsum/800/600" alt="Placeholder image" class="rounded-2xl shadow-2xl">
+                         {% endif %}
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="for-drivers" class="py-24 bg-white dark:bg-gray-800">
+            <div class="container mx-auto px-6">
+                <div class="flex flex-col md:flex-row-reverse items-center gap-12">
+                    <div class="md:w-1/2">
+                        <span class="font-bold text-secondary-light dark:text-secondary-dark">Haydovchilar Uchun</span>
+                        <h2 class="text-3xl md:text-4xl font-bold my-3 text-gray-900 dark:text-white">{{ content.drivers_title }}</h2>
+                        <p class="text-gray-600 dark:text-gray-400 leading-relaxed mb-6">{{ content.drivers_description }}</p>
+                        <ul class="space-y-4">
+                            <li class="flex items-center"><svg class="w-6 h-6 text-green-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><span>{{ content.drivers_feature1 }}</span></li>
+                            <li class="flex items-center"><svg class="w-6 h-6 text-green-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><span>{{ content.drivers_feature2 }}</span></li>
+                            <li class="flex items-center"><svg class="w-6 h-6 text-green-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><span>{{ content.drivers_feature3 }}</span></li>
+                        </ul>
+                        <div class="mt-8">
+                            <a href="#contact" class="inline-block bg-green-600 text-white font-bold text-lg px-8 py-4 rounded-full shadow-lg hover:bg-green-700 transition-transform transform hover:scale-105">
+                                Bog'lanish
+                            </a>
+                        </div>
+                    </div>
+                     <div class="md:w-1/2">
+                        {% if content.drivers_image and content.drivers_image.url %}
+                           <img src="{{ content.drivers_image.url }}" alt="Truck driver using a mobile app" class="rounded-2xl shadow-2xl">
+                        {% else %}
+                           <img src="https://picsum.photos/seed/picsum2/800/600" alt="Placeholder image" class="rounded-2xl shadow-2xl">
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </section>
+       
+        <section id="about" class="py-24 bg-gray-100 dark:bg-gray-900/50">
+            <div class="container mx-auto px-6">
+                <div class="text-center max-w-3xl mx-auto">
+                    <h2 class="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white">{{ content.about_title }}</h2>
+                    <p class="text-gray-600 dark:text-gray-400 leading-relaxed mt-4">{{ content.about_description }}</p>
+                </div>
+            </div>
+        </section>
+        
+        <section id="contact" class="py-24 bg-white dark:bg-gray-800">
+            <div class="container mx-auto px-6">
+                <div class="text-center max-w-3xl mx-auto">
+                    <h2 class="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white">Biz Bilan Bog'lanish</h2>
+                    <p class="text-gray-600 dark:text-gray-400 leading-relaxed mt-4">Savollaringiz bo'lsa yoki hamkorlik qilish uchun, biz bilan bog'laning.</p>
+                </div>
+                <div class="mt-12 flex justify-center items-center space-x-8">
+                    {% if content.contact_phone %}
+                    <a href="tel:{{ content.contact_phone }}" class="text-gray-600 dark:text-gray-300 hover:text-primary-light">
+                        <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20"><path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z"></path></svg>
+                    </a>
+                    {% endif %}
+                    {% if content.contact_telegram %}
+                    <a href="{{ content.contact_telegram|abs_url }}" target="_blank" rel="noopener noreferrer" class="text-gray-600 dark:text-gray-300 hover:text-primary-light">
+                        <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 24 24"><path d="M9.78 18.65l.28-4.23-7.68-2.32c-.4-.12-.4-.75 0-.87l19.2-7.2c.38-.14.72.26.55.64l-4.1 16.83c-.12.5-.68.64-1.05.28l-4.5-3.5-2.1 2.05c-.2.2-.5.2-.7 0l-.34-.33c-.2-.2-.2-.58 0-.78z"></path></svg>
+                    </a>
+                    {% endif %}
+                    {% if content.contact_instagram %}
+                    <a href="{{ content.contact_instagram|abs_url }}" target="_blank" rel="noopener noreferrer" class="text-gray-600 dark:text-gray-300 hover:text-primary-light">
+                        <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 24 24"><path d="M7.8,2H16.2C19.4,2 22,4.6 22,7.8V16.2A5.8,5.8 0 0,1 16.2,22H7.8C4.6,22 2,19.4 2,16.2V7.8A5.8,5.8 0 0,1 7.8,2M7.6,4A3.6,3.6 0 0,0 4,7.6V16.4C4,18.39 5.61,20 7.6,20H16.4A3.6,3.6 0 0,0 20,16.4V7.6C20,5.61 18.39,4 16.4,4H7.6M17.25,5.5A1.25,1.25 0 0,1 18.5,6.75A1.25,1.25 0 0,1 17.25,8A1.25,1.25 0 0,1 16,6.75A1.25,1.25 0 0,1 17.25,5.5M12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9Z" /></svg>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
+        <div class="container mx-auto py-12 px-6">
+             <div class="mt-8 border-t border-gray-200 dark:border-gray-700 pt-8 text-center text-sm text-gray-400 dark:text-gray-500">
+                <p>&copy; 2026 Oneway. All Rights Reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{% static 'script.js' %}" defer></script>
+</body>
+</html>

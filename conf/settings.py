@@ -31,7 +31,15 @@ DEBUG = True
 # It is a security risk to have ALLOWED_HOSTS set to ["*"] in a production environment.
 # This setting should be configured with the actual host/domain of the production server.
 # For local development, you can use ['127.0.0.1', 'localhost'].
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
+ALLOWED_HOSTS = ["*"]
+CSRF_TRUSTED_ORIGINS = ['https://650f7d3fac76.ngrok-free.app', 'https://carriers-est-ryan-last.trycloudflare.com']
+
+# Security settings for reverse proxy (Cloudflare)
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+# SECURE_SSL_REDIRECT = True
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+
 
 
 # Application definition
@@ -43,15 +51,28 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.humanize', # Added for number formatting in templates
     'main',
     'api',
     'rest_framework',
     'rest_framework.authtoken',
     'drf_spectacular',
+    'channels', # Add channels here
 ]
+
+ASGI_APPLICATION = 'conf.asgi.application'
+
+# Channel Layers configuration
+# Use in-memory for development, and channels_redis for production
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels.layers.InMemoryChannelLayer"
+    }
+}
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication', # For browser/dashboard access
         'api.authentication.DriverTokenAuthentication',      # For DriverProfile
         'rest_framework.authentication.TokenAuthentication', # For AdminUser
     ],
@@ -73,7 +94,9 @@ ROOT_URLCONF = 'conf.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [
+            os.path.join(BASE_DIR, 'main', 'templatetags'),
+        ],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -95,8 +118,14 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+    },
+    'manual_trucks_db': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'manual_trucks.sqlite3',
     }
 }
+
+DATABASE_ROUTERS = ['main.db_router.ManualTruckRouter']
 
 
 # Password validation
@@ -145,7 +174,7 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 AUTH_USER_MODEL = 'main.AdminUser'
 
-LOGIN_REDIRECT_URL = '/'
+LOGIN_REDIRECT_URL = '/dashboard/'
 LOGIN_URL = '/login/'
 LOGOUT_REDIRECT_URL = '/logged-out/'
 
