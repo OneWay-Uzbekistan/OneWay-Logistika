@@ -385,36 +385,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     }
-
-    // This is the declaration that was causing the error.
-    // It is now correctly placed within the scope of the DOMContentLoaded listener
-    // and is not redeclared.
-    const assignmentForm = document.getElementById('assignment-form');
-    if (assignmentForm) {
-        assignmentForm.addEventListener('submit', function(event) {
-            const loadId = document.getElementById('selected-load-id').value;
-            const truckId = document.getElementById('selected-truck-id').value;
-            const manualTruckId = document.getElementById('selected-manual-truck-id').value;
-            const assignedWeight = parseFloat(document.getElementById('assigned-weight').value);
-
-            let errorMessages = [];
-
-            if (!loadId) {
-                errorMessages.push('Iltimos, avval yukni tanlang.');
-            }
-            if (!truckId && !manualTruckId) {
-                errorMessages.push('Iltimos, yuk mashinasini tanlang (xaritadan yoki qo\'lbola).');
-            }
-            if (isNaN(assignedWeight) || assignedWeight <= 0) {
-                errorMessages.push('Iltimos, biriktiriladigan og\'irlikni to\'g\'ri kiriting.');
-            }
-            
-            if (errorMessages.length > 0) {
-                event.preventDefault();
-                alert(errorMessages.join('\n'));
-            }
-        });
-    }
     // --- END FORM VALIDATION ---
 
     // --- START: Real-time Load Locking via WebSocket ---
