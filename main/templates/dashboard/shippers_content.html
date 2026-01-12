@@ -171,6 +171,7 @@
                                         data-required-vehicle="{{ load.required_vehicle }}">
                                     <i class="fas fa-edit"></i>
                                 </button>
+                                {% if load.id %}
                                 <form action="{% url 'delete_load' pk=load.id %}" method="post" class="inline" onsubmit="return confirm('Haqiqatan ham bu yukni o\'chirmoqchimisiz?');">
                                     {% csrf_token %}
                                     <button type="submit" class="p-2 rounded-md text-red-500 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors duration-200">
@@ -178,9 +179,11 @@
                                     </button>
                                 </form>
                                 {% endif %}
+                                {% endif %}
                             </div>
                         </div>
                         {% endfor %}
+
                     </div>
                 </div>
             </div>
@@ -361,6 +364,59 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // --- FORM VALIDATION ---
+    const addLoadForm = document.getElementById('add-load-form-inner');
+    if (addLoadForm) {
+        addLoadForm.addEventListener('submit', function(event) {
+            const requiredInputs = addLoadForm.querySelectorAll('[required]');
+            let allValid = true;
+            requiredInputs.forEach(input => {
+                if (!input.value.trim()) {
+                    allValid = false;
+                    input.style.borderColor = 'red';
+                } else {
+                    input.style.borderColor = ''; // Reset on valid
+                }
+            });
+
+            if (!allValid) {
+                event.preventDefault();
+                alert('Iltimos, barcha yulduzchali maydonlarni to\'ldiring.');
+            }
+        });
+    }
+
+    // This is the declaration that was causing the error.
+    // It is now correctly placed within the scope of the DOMContentLoaded listener
+    // and is not redeclared.
+    const assignmentForm = document.getElementById('assignment-form');
+    if (assignmentForm) {
+        assignmentForm.addEventListener('submit', function(event) {
+            const loadId = document.getElementById('selected-load-id').value;
+            const truckId = document.getElementById('selected-truck-id').value;
+            const manualTruckId = document.getElementById('selected-manual-truck-id').value;
+            const assignedWeight = parseFloat(document.getElementById('assigned-weight').value);
+
+            let errorMessages = [];
+
+            if (!loadId) {
+                errorMessages.push('Iltimos, avval yukni tanlang.');
+            }
+            if (!truckId && !manualTruckId) {
+                errorMessages.push('Iltimos, yuk mashinasini tanlang (xaritadan yoki qo\'lbola).');
+            }
+            if (isNaN(assignedWeight) || assignedWeight <= 0) {
+                errorMessages.push('Iltimos, biriktiriladigan og\'irlikni to\'g\'ri kiriting.');
+            }
+            
+            if (errorMessages.length > 0) {
+                event.preventDefault();
+                alert(errorMessages.join('\n'));
+            }
+        });
+    }
+    // --- END FORM VALIDATION ---
+
     // --- START: Real-time Load Locking via WebSocket ---
     const currentUserId = JSON.parse(document.getElementById('current-user-id').textContent);
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -873,29 +929,30 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         mapModal.classList.remove('hidden');
 
-        // Define the specific on-click behavior for markers in this modal
+        // Define the specific on-click behavior for driver markers in this modal
         const modalMarkerClickCallback = function(marker) {
-            const group = marker.options.truck_group || [];
-            let popupContent = `<div class="truck-list-container">
-`;
-            group.forEach(truck => {
+            const driverData = marker.options.driverData;
+            if (!driverData || !driverData.trucks) return;
+
+            let popupContent = `<div class="truck-list-container" style="max-height: 150px; overflow-y: auto; padding-right: 10px; max-width: 400px;">
+                                    <b>${driverData.driver_name}:</b><hr style="margin: 2px 0 5px 0;">`;
+            
+            driverData.trucks.forEach(truck => {
                 popupContent += `
-                    <div class="border-b border-gray-600 pb-2 mb-2 last:border-b-0 last:mb-0 text-base">
-                        <h4 class="font-bold text-lg text-black">${truck.vehicle_type}(${truck.license_plate})</h4>
-                        <div class="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-base">
-                            <span><i class="fas fa-user-tie mr-1 opacity-70"></i> ${truck.driver_profile_full_name || 'N/A'}</span>
-                            <span><i class="fas fa-phone mr-1 opacity-70"></i> <span class="format-phone-number">${truck.driver_profile_phone_number || 'N/A'}</span></span>
-                            <span><i class="fas fa-weight-hanging mr-1 opacity-70"></i> ${truck.capacity || 'N/A'}</span>
+                    <div style="margin-bottom: 10px; padding-bottom: 5px; border-bottom: 1px solid #4A5568;">
+                        <b style="font-size: 1.1em;">${truck.vehicle_type || 'N/A'} (${truck.license_plate})</b>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 5px;">
+                            <div><b>Haydovchi:</b> ${driverData.driver_name || 'N/A'}</div>
+                            <div><b>Telefon:</b> ${truck.driver_profile_phone_number || 'N/A'}</div>
+                            <div><b>Sig'imi:</b> ${truck.capacity || 'N/A'}</div>
                         </div>
-                        <div class="mt-1 text-base"><i class="fas fa-file-contract mr-1 opacity-70"></i> <strong>Shartlar:</strong> ${truck.conditions || 'N/A'}</div>
-                        <div class="mt-1 text-base">
-                          <strong>Holati:</strong> <span class="${truck.is_active ? 'text-green-400' : 'text-red-400'} font-semibold">${truck.is_active ? "Bo'sh" : 'Band'}</span>
-                        </div>
+                        <div style="margin-top: 5px;"><b>Shartlar:</b> ${truck.conditions || 'N/A'}</div>
+                        <div style="margin-top: 5px;"><b>Holati:</b> ${truck.is_active ? "<span style='color: #22C55E;'>Bo'sh</span>" : "<span style='color: #F87171;'>Band</span>"}</div>
                         ${truck.is_active ? `
-                        <button class="select-truck-from-map-btn mt-2 w-full font-semibold text-sm py-2 px-4 rounded-md transition-colors duration-200 bg-green-500 text-white hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50" 
+                        <button class="select-truck-from-map-btn mt-2 w-full font-semibold text-sm py-2 px-4 rounded-md transition-colors duration-200 bg-green-500 text-white hover:bg-green-600" 
                             data-truck-id="${truck.id}" 
                             data-truck-info="${truck.vehicle_type}(${truck.license_plate})">
-                            <i class="fas fa-check-circle mr-1"></i> Tanlash
+                            <i class="fas fa-check-circle mr-1"></i> Shu mashinani tanlash
                         </button>
                         ` : ''}
                     </div>
@@ -906,13 +963,14 @@ document.addEventListener('DOMContentLoaded', function() {
         };
 
         if (!modalMap) {
-            modalMap = initializeClusteredMap('map', '/api/trucks/', modalMarkerClickCallback);
+            // Use the new driver-centric map for the modal as well
+            modalMap = initializeDriverOverviewMap('map', '/api/map-data/', modalMarkerClickCallback);
             modalMapBoundaryLayer = L.layerGroup().addTo(modalMap);
         }
         
         // Invalidate map size after a short delay to ensure it renders correctly in the modal
         setTimeout(() => {
-            modalMap.invalidateSize();
+            if(modalMap) modalMap.invalidateSize();
         }, 10);
     });
 
