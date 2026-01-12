@@ -472,6 +472,8 @@ def map_view(request):
     return render(request, 'dashboard/map_content.html', context)
 
 
+from api.consumers import redis_conn
+
 @login_required
 @permission_required(['SUPERUSER', 'DISPATCHER', 'LOAD_FINDER'])
 def shippers_list(request):
@@ -495,16 +497,59 @@ def shippers_list(request):
         else: # Default action is 'create_load'
             load_form = LoadForm(request.POST)
             if load_form.is_valid():
-                load_form.save()
+                new_load = load_form.save()
                 messages.success(request, 'Yuk muvaffaqiyatli qo\'shildi!')
+                # WebSocket broadcast for new load creation
+                channel_layer = get_channel_layer()
+                from api.serializers import LoadSerializer
+                async_to_sync(channel_layer.group_send)(
+                    'shippers_room',
+                    {
+                        'type': 'load_created',
+                        'load': LoadSerializer(new_load).data
+                    }
+                )
                 return redirect('shippers_list')
             else:
                 messages.error(request, 'Yuk qo\'shishda xato yuz berdi. Iltimos, barcha maydonlarni to\'g\'ri to\'ldiring.')
+                load_form = LoadForm()
 
-    # Exclude loads that are locked by OTHER users, but include loads locked by the CURRENT user.
-    context['available_loads'] = Load.objects.filter(
-        Q(is_active=True) & (Q(locked_by__isnull=True) | Q(locked_by=request.user))
-    ).select_related('locked_by', 'client').order_by('name')
+    # --- New Logic with Redis for locks ---
+    # 1. Get all active loads from the database
+    available_loads = list(Load.objects.filter(is_active=True).select_related('client').order_by('name'))
+    
+    # 2. Get lock info from Redis and attach it to each load object
+    if available_loads:
+        load_ids = [str(load.id) for load in available_loads]
+        redis_keys = [f"load_lock:{load_id}" for load_id in load_ids]
+        lock_values = redis_conn.mget(redis_keys)
+        
+        # Create a dictionary of locks for quick lookup
+        locks_info = {load_id: value for load_id, value in zip(load_ids, lock_values) if value}
+
+        # 3. Attach lock info to each load object and filter if necessary
+        loads_to_render = []
+        for load in available_loads:
+            load_id_str = str(load.id)
+            lock_value = locks_info.get(load_id_str)
+            if lock_value:
+                parts = lock_value.split(':', 1)
+                lock_user_id = int(parts[0])
+                # Only show loads locked by the current user or unlocked loads
+                if lock_user_id == request.user.id:
+                    load.locked_by_id = lock_user_id
+                    load.locked_by_name = parts[1] if len(parts) > 1 else 'Noma\'lum'
+                    loads_to_render.append(load)
+            else:
+                # Load is not locked, so it's visible to everyone
+                load.locked_by_id = None
+                load.locked_by_name = None
+                loads_to_render.append(load)
+        context['available_loads'] = loads_to_render
+    else:
+        context['available_loads'] = []
+    # --- End of New Logic ---
+    
     context['assigned_tasks'] = Task.objects.filter(status='ASSIGNED').select_related('truck__driver_profile', 'load', 'client').order_by('-date')
     context['trucks'] = Truck.objects.all() # Needed for assignment form
     context['load_form'] = load_form
@@ -539,12 +584,26 @@ def assigned_tasks_list(request):
         )
 
     tasks_list = list(tasks_query)
+    
+    # --- Optimization to fix N+1 query ---
+    # 1. Collect all manual_truck_ids from the tasks
+    manual_truck_ids = [task.manual_truck_id for task in tasks_list if task.is_manual and task.manual_truck_id is not None]
+    
+    if manual_truck_ids:
+        # 2. Fetch all required ManualTruck objects in a single query
+        manual_trucks = ManualTruck.objects.using('manual_trucks_db').filter(id__in=manual_truck_ids)
+        # 3. Create a dictionary for fast lookups
+        manual_trucks_map = {truck.id: truck for truck in manual_trucks}
+    else:
+        manual_trucks_map = {}
+
+    # 4. Attach the details to each task object
     for task in tasks_list:
         if task.is_manual and task.manual_truck_id is not None:
-            try:
-                task.manual_truck_details = ManualTruck.objects.using('manual_trucks_db').get(id=task.manual_truck_id)
-            except ManualTruck.DoesNotExist:
-                task.manual_truck_details = None
+            task.manual_truck_details = manual_trucks_map.get(task.manual_truck_id)
+        else:
+            task.manual_truck_details = None
+    # --- End of Optimization ---
 
     context['assigned_tasks'] = tasks_list
     context['search_query'] = search_query

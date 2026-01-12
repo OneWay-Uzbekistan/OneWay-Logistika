@@ -160,51 +160,51 @@ class DriverProfileViewSet(viewsets.ModelViewSet):
             return DriverProfile.objects.filter(pk=user.pk)
         return DriverProfile.objects.none()
 
-    @action(detail=False, methods=['post'], url_path='update-personal-location')
-    def update_personal_location(self, request):
-        # Manual token authentication for this critical endpoint
-        auth_header = request.headers.get('Authorization')
-        if not auth_header or not auth_header.startswith('Token '):
-            return Response({'error': 'Authorization token is missing or invalid.'}, status=status.HTTP_401_UNAUTHORIZED)
+    # @action(detail=False, methods=['post'], url_path='update-personal-location')
+    # def update_personal_location(self, request):
+    #     # Manual token authentication for this critical endpoint
+    #     auth_header = request.headers.get('Authorization')
+    #     if not auth_header or not auth_header.startswith('Token '):
+    #         return Response({'error': 'Authorization token is missing or invalid.'}, status=status.HTTP_401_UNAUTHORIZED)
         
-        token_key = auth_header.split(' ')[1]
-        try:
-            driver_token = DriverToken.objects.select_related('driver_profile').get(key=token_key)
-            driver_profile = driver_token.driver_profile
-        except DriverToken.DoesNotExist:
-            return Response({'error': 'Invalid token.'}, status=status.HTTP_401_UNAUTHORIZED)
+    #     token_key = auth_header.split(' ')[1]
+    #     try:
+    #         driver_token = DriverToken.objects.select_related('driver_profile').get(key=token_key)
+    #         driver_profile = driver_token.driver_profile
+    #     except DriverToken.DoesNotExist:
+    #         return Response({'error': 'Invalid token.'}, status=status.HTTP_401_UNAUTHORIZED)
 
-        # Ensure the user is a driver (redundant but safe)
-        if not isinstance(driver_profile, DriverProfile):
-            return Response({'error': 'Authentication with a valid driver token is required.'}, status=status.HTTP_403_FORBIDDEN)
+    #     # Ensure the user is a driver (redundant but safe)
+    #     if not isinstance(driver_profile, DriverProfile):
+    #         return Response({'error': 'Authentication with a valid driver token is required.'}, status=status.HTTP_403_FORBIDDEN)
 
-        latitude = request.data.get('latitude')
-        longitude = request.data.get('longitude')
+    #     latitude = request.data.get('latitude')
+    #     longitude = request.data.get('longitude')
 
-        if latitude is None or longitude is None:
-            return Response({'error': 'Latitude and longitude are required.'}, status=status.HTTP_400_BAD_REQUEST)
+    #     if latitude is None or longitude is None:
+    #         return Response({'error': 'Latitude and longitude are required.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        print(f"Received personal location for driver {driver_profile.id}: Lat={latitude}, Lon={longitude}")
+    #     print(f"Received personal location for driver {driver_profile.id}: Lat={latitude}, Lon={longitude}")
 
-        try:
-            # Update driver's personal location
-            driver_profile.latitude = Decimal(str(latitude))
-            driver_profile.longitude = Decimal(str(longitude))
-            driver_profile.save()
+    #     try:
+    #         # Update driver's personal location
+    #         driver_profile.latitude = Decimal(str(latitude))
+    #         driver_profile.longitude = Decimal(str(longitude))
+    #         driver_profile.save()
 
-            # Also update the location of all the driver's trucks
-            all_trucks = driver_profile.trucks.all()
-            for truck in all_trucks:
-                truck.latitude = driver_profile.latitude
-                truck.longitude = driver_profile.longitude
-                truck.last_location_update = timezone.now()
-                truck.save()
+    #         # Also update the location of all the driver's trucks
+    #         all_trucks = driver_profile.trucks.all()
+    #         for truck in all_trucks:
+    #             truck.latitude = driver_profile.latitude
+    #             truck.longitude = driver_profile.longitude
+    #             truck.last_location_update = timezone.now()
+    #             truck.save()
             
-            print(f"Updated location for {all_trucks.count()} trucks for driver {driver_profile.id}")
+    #         print(f"Updated location for {all_trucks.count()} trucks for driver {driver_profile.id}")
 
-            return Response({'status': 'Driver and active truck locations updated successfully.'}, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({'error': f'Invalid data or server error: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
+    #         return Response({'status': 'Driver and active truck locations updated successfully.'}, status=status.HTTP_200_OK)
+    #     except Exception as e:
+    #         return Response({'error': f'Invalid data or server error: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class TruckViewSet(viewsets.ModelViewSet):
@@ -275,9 +275,8 @@ class TruckViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         # Any AdminUser (Superuser, Dispatcher, etc.) can see the live map
         if isinstance(self.request.user, AdminUser):
-            # For map view, only show trucks that have updated their location recently
-            sixty_seconds_ago = timezone.now() - timezone.timedelta(seconds=60)
-            return Truck.objects.filter(last_location_update__gte=sixty_seconds_ago)
+            # For map view, show all trucks that have a location.
+            return Truck.objects.filter(latitude__isnull=False, longitude__isnull=False)
         # Mobile app users (DriverProfile) can only see their own trucks
         elif isinstance(self.request.user, DriverProfile):
             return Truck.objects.filter(driver_profile=self.request.user) 
@@ -402,10 +401,12 @@ class TaskViewSet(viewsets.ModelViewSet):
         new_task = serializer.instance
         
         # --- Post-creation side effects ---
+        # Clear the lock from Redis
+        redis_conn.delete(f"load_lock:{load.id}")
+
+        # Atomically update the load's remaining weight
         load.remaining_weight = F('remaining_weight') - assigned_weight
-        load.locked_by = None
-        load.locked_at = None
-        load.save(update_fields=['remaining_weight', 'locked_by', 'locked_at'])
+        load.save(update_fields=['remaining_weight'])
         load.refresh_from_db()
 
         if load.remaining_weight <= 0:
@@ -609,6 +610,15 @@ class TaskViewSet(viewsets.ModelViewSet):
         
         return Response({'status': 'Task marked as completed.'}, status=status.HTTP_200_OK)
 
+from .consumers import redis_conn
+
+# ... (rest of the imports)
+
+# ... (rest of the file up to TaskViewSet)
+
+class TaskViewSet(viewsets.ModelViewSet):
+    # ... (other methods)
+
     @action(detail=True, methods=['post'], url_path='acknowledge-cancellation', permission_classes=[IsSuperUserOrDispatcher])
     def acknowledge_cancellation(self, request, pk=None):
         """
@@ -623,14 +633,14 @@ class TaskViewSet(viewsets.ModelViewSet):
         load = task.load
         driver_profile = task.truck.driver_profile if task.truck else None
         
-        # 1. Reactivate the load and restore weight atomically
+        # 1. Reactivate the load, restore weight, and clear Redis lock
         if load:
+            # Clear the lock from Redis first
+            redis_conn.delete(f"load_lock:{load.id}")
+
+            # Atomically update the load in the database
             load_to_update = Load.objects.filter(pk=load.pk)
-            update_kwargs = {
-                'is_active': True,
-                'locked_by': None,
-                'locked_at': None
-            }
+            update_kwargs = {'is_active': True}
             if task.assigned_weight is not None and task.assigned_weight > 0:
                 update_kwargs['remaining_weight'] = F('remaining_weight') + task.assigned_weight
             
@@ -719,3 +729,54 @@ def get_available_trucks(request):
     available_trucks = Truck.objects.filter(is_active=True, latitude__isnull=False, longitude__isnull=False)
     serializer = TruckSerializer(available_trucks, many=True)
     return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+import redis
+redis_conn = redis.Redis(host=settings.CHANNEL_LAYERS['default']['CONFIG']['hosts'][0][0],
+                         port=settings.CHANNEL_LAYERS['default']['CONFIG']['hosts'][0][1], 
+                         db=0, decode_responses=True)
+
+@api_view(['GET'])
+@decorator_permission_classes([IsSuperUserOrDispatcher])
+def get_map_data(request):
+    """
+    Aggregates data for map display.
+    - Gets driver locations from Redis.
+    - Gets driver and truck details from the main database.
+    - Returns a combined list of driver data for the map.
+    """
+    driver_data_list = []
+    
+    # Scan for all driver location keys in Redis
+    driver_location_keys = redis_conn.scan_iter("driver:*:location")
+    
+    for key in driver_location_keys:
+        driver_id = key.split(':')[1]
+        location_data = redis_conn.hgetall(key)
+        
+        try:
+            driver_profile = DriverProfile.objects.prefetch_related('trucks').get(pk=driver_id)
+            
+            all_trucks = driver_profile.trucks.all()
+            total_trucks = all_trucks.count()
+            available_trucks = all_trucks.filter(is_active=True).count()
+            
+            # Serialize the truck list for the popup
+            trucks_serializer = TruckSerializer(all_trucks, many=True)
+
+            driver_data = {
+                "driver_id": driver_profile.id,
+                "driver_name": driver_profile.full_name,
+                "latitude": location_data.get('latitude'),
+                "longitude": location_data.get('longitude'),
+                "total_trucks": total_trucks,
+                "available_trucks": available_trucks,
+                "trucks": trucks_serializer.data
+            }
+            driver_data_list.append(driver_data)
+
+        except DriverProfile.DoesNotExist:
+            # If driver exists in Redis but not DB, skip them
+            continue
+            
+    return Response(driver_data_list)

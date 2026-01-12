@@ -235,8 +235,6 @@ class Load(models.Model):
     weight_unit = models.CharField(max_length=20, default='tons', help_text="Unit of weight, e.g., 'tons', 'kg'")
 
     required_vehicle = models.CharField(max_length=255)
-    locked_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='locked_loads')
-    locked_at = models.DateTimeField(null=True, blank=True)
     expires_at = models.DateTimeField(null=True, blank=True, help_text=_("The load will be automatically deleted after this time."))
 
     def save(self, *args, **kwargs):
@@ -245,6 +243,19 @@ class Load(models.Model):
             self.remaining_weight = self.total_weight
         super().save(*args, **kwargs)
 
+
+# Module-level cache for CompanySettings
+_company_settings_cache = None
+
+def get_company_settings():
+    """
+    Efficiently retrieves the CompanySettings singleton, using a module-level cache
+    to avoid hitting the database on every call.
+    """
+    global _company_settings_cache
+    if _company_settings_cache is None:
+        _company_settings_cache, created = CompanySettings.objects.get_or_create(pk=1)
+    return _company_settings_cache
 
 class Task(models.Model):
     STATUS_CHOICES = [
@@ -292,22 +303,20 @@ class Task(models.Model):
     @property
     def company_net_profit(self):
         from decimal import Decimal
-        try:
-            settings, created = CompanySettings.objects.get_or_create(pk=1)
+        settings = get_company_settings()
+        if settings:
             profit_percentage = settings.profit_percentage / 100
             return self.company_share * profit_percentage
-        except CompanySettings.DoesNotExist:
-            return Decimal('0.00')
+        return Decimal('0.00')
 
     @property
     def dispatcher_share(self):
         from decimal import Decimal
-        try:
-            settings, created = CompanySettings.objects.get_or_create(pk=1)
+        settings = get_company_settings()
+        if settings:
             profit_percentage = settings.profit_percentage / 100
             return self.company_share * (1 - profit_percentage)
-        except CompanySettings.DoesNotExist:
-            return Decimal('0.00')
+        return Decimal('0.00')
 
 # Singleton model for company-wide settings
 class CompanySettings(models.Model):
