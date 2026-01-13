@@ -283,24 +283,24 @@ class ShippersConsumer(AsyncWebsocketConsumer):
         }))
 
     async def load_updated(self, event):
-        await self.send_json({
+        await self.send(text_data=json.dumps({
             'type': 'load_updated',
             'load': event['load'],
             'task': event['task'],
             'action_type': event['action_type']
-        })
+        }))
 
     async def load_created(self, event):
-        await self.send_json({
+        await self.send(text_data=json.dumps({
             'type': 'load_created',
             'load': event['load']
-        })
+        }))
 
     async def load_assigned(self, event):
-        await self.send_json({
+        await self.send(text_data=json.dumps({
             'type': 'load_assigned',
             'load_id': event['load_id']
-        })
+        }))
 
     async def load_cancelled_by_driver_message(self, event):
         await self.send(text_data=json.dumps({
