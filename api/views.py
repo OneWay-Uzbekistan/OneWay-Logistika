@@ -323,10 +323,19 @@ class TaskViewSet(viewsets.ModelViewSet):
     queryset = Task.objects.all()
     permission_classes = [IsAuthenticated]
 
-    def get_serializer_class(self):
-        if self.action in ['list', 'retrieve']:
-            return ReadOnlyTaskSerializer
-        return TaskSerializer
+
+
+    def get_queryset(self):
+        # Admin-like users can see all tasks
+        if isinstance(self.request.user, AdminUser) and self.request.user.role in ['SUPERUSER', 'DISPATCHER', 'LOAD_FINDER']:
+            return Task.objects.all()
+        # Drivers can only see tasks assigned to them with 'ASSIGNED' status
+        elif isinstance(self.request.user, DriverProfile):
+            return Task.objects.filter(
+                truck__driver_profile=self.request.user,
+                status='ASSIGNED'
+            )
+        return Task.objects.none()
 
     def perform_create(self, serializer):
         """
