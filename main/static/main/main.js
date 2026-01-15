@@ -1,5 +1,45 @@
+// main/static/main/main.js
+
+// --- Global WebSocket Logic ---
+let sharedSocket = null;
+
+function connectSharedSocket() {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${protocol}//${window.location.host}/ws/shippers/`;
+
+    console.log("Connecting shared WebSocket...");
+    sharedSocket = new WebSocket(wsUrl);
+
+    sharedSocket.onopen = function(e) {
+        console.log("Shared WebSocket connection established.");
+    };
+
+    sharedSocket.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+        console.log("Shared WebSocket message received:", data);
+
+        // Dispatch custom events that other scripts can listen to
+        document.dispatchEvent(new CustomEvent('websocket-message', { detail: data }));
+    };
+
+    sharedSocket.onclose = function(event) {
+        console.error('Shared WebSocket closed unexpectedly. Reconnecting in 5 seconds...');
+        sharedSocket = null;
+        setTimeout(connectSharedSocket, 5000);
+    };
+
+    sharedSocket.onerror = function(err) {
+        console.error('Shared WebSocket error:', err);
+        sharedSocket.close(); // This will trigger the onclose event and reconnection logic
+    };
+}
+
+// --- Sidebar, Theme, and other UI Logic ---
 document.addEventListener('DOMContentLoaded', function () {
-    // --- Sidebar Toggle Logic ---
+    // Connect the shared socket once the DOM is loaded
+    connectSharedSocket();
+
+    // The rest of your UI logic for sidebar, theme, etc.
     const sidebar = document.getElementById('sidebar');
     const openSidebarBtn = document.getElementById('open-sidebar');
     const closeSidebarBtn = document.getElementById('close-sidebar');
@@ -8,7 +48,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const openSidebar = () => {
         if (sidebar) {
             sidebar.classList.remove('-translate-x-full');
-            // Create and show overlay
             if (!overlay) {
                 overlay = document.createElement('div');
                 overlay.className = 'fixed inset-0 bg-black bg-opacity-50 z-10 md:hidden';
@@ -23,7 +62,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const closeSidebar = () => {
         if (sidebar) {
             sidebar.classList.add('-translate-x-full');
-            // Hide overlay
             if (overlay) {
                 overlay.classList.add('hidden');
             }
@@ -37,8 +75,6 @@ document.addEventListener('DOMContentLoaded', function () {
         closeSidebarBtn.addEventListener('click', closeSidebar);
     }
 
-
-    // --- Dark/Light Mode Toggle Logic ---
     const themeToggleBtn = document.getElementById('theme-toggle');
     const themeIconSun = document.getElementById('theme-icon-sun');
     const themeIconMoon = document.getElementById('theme-icon-moon');
@@ -46,18 +82,17 @@ document.addEventListener('DOMContentLoaded', function () {
     const setTheme = (theme) => {
         if (theme === 'dark') {
             document.documentElement.classList.add('dark');
-            themeIconSun.classList.remove('hidden');
-            themeIconMoon.classList.add('hidden');
+            if(themeIconSun) themeIconSun.classList.remove('hidden');
+            if(themeIconMoon) themeIconMoon.classList.add('hidden');
             localStorage.setItem('theme', 'dark');
         } else {
             document.documentElement.classList.remove('dark');
-            themeIconSun.classList.add('hidden');
-            themeIconMoon.classList.remove('hidden');
+            if(themeIconSun) themeIconSun.classList.add('hidden');
+            if(themeIconMoon) themeIconMoon.classList.remove('hidden');
             localStorage.setItem('theme', 'light');
         }
     };
 
-    // Apply theme on initial load
     const savedTheme = localStorage.getItem('theme');
     if (savedTheme) {
         setTheme(savedTheme);
@@ -67,7 +102,6 @@ document.addEventListener('DOMContentLoaded', function () {
         setTheme('light');
     }
 
-    // Toggle theme on button click
     if (themeToggleBtn) {
         themeToggleBtn.addEventListener('click', () => {
             if (document.documentElement.classList.contains('dark')) {

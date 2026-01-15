@@ -82,9 +82,24 @@
                             <li class="flex items-center"><svg class="w-6 h-6 text-green-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><span>{{ content.shippers_feature3 }}</span></li>
                         </ul>
                         <div class="mt-8">
-                            <a href="{% url 'public_add_load' %}" class="inline-block bg-blue-600 text-white font-bold text-lg px-8 py-4 rounded-full shadow-lg hover:bg-blue-700 transition-transform transform hover:scale-105">
-                                Yuk E'lon Qilish
-                            </a>
+                            {% if content.shipper_button_type == 'WEB' %}
+                                <a href="{% url 'public_add_load' %}" class="inline-block bg-blue-600 text-white font-bold text-lg px-8 py-4 rounded-full shadow-lg hover:bg-blue-700 transition-transform transform hover:scale-105">
+                                    Yuk E'lon Qilish
+                                </a>
+                            {% elif content.shipper_button_type == 'TELEGRAM' and content.shipper_button_telegram_url %}
+                                <a href="{{ content.shipper_button_telegram_url|abs_url }}" target="_blank" rel="noopener noreferrer" class="inline-block bg-blue-600 text-white font-bold text-lg px-8 py-4 rounded-full shadow-lg hover:bg-blue-700 transition-transform transform hover:scale-105">
+                                    Telegram Bot Orqali
+                                </a>
+                            {% elif content.shipper_button_type == 'PHONE' and content.shipper_button_phone_number %}
+                                <a href="tel:{{ content.shipper_button_phone_number }}" class="inline-block bg-blue-600 text-white font-bold text-lg px-8 py-4 rounded-full shadow-lg hover:bg-blue-700 transition-transform transform hover:scale-105">
+                                    {{ content.shipper_button_phone_number }}
+                                </a>
+                            {% else %}
+                                {# Fallback if no valid option is set #}
+                                <a href="{% url 'public_add_load' %}" class="inline-block bg-blue-600 text-white font-bold text-lg px-8 py-4 rounded-full shadow-lg hover:bg-blue-700 transition-transform transform hover:scale-105">
+                                    Yuk E'lon Qilish
+                                </a>
+                            {% endif %}
                         </div>
                     </div>
                     <div class="md:w-1/2">
@@ -111,9 +126,16 @@
                             <li class="flex items-center"><svg class="w-6 h-6 text-green-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><span>{{ content.drivers_feature3 }}</span></li>
                         </ul>
                         <div class="mt-8">
-                            <a href="#contact" class="inline-block bg-green-600 text-white font-bold text-lg px-8 py-4 rounded-full shadow-lg hover:bg-green-700 transition-transform transform hover:scale-105">
-                                Bog'lanish
-                            </a>
+                            {% if content.driver_button_apk_url %}
+                                <a href="{{ content.driver_button_apk_url }}" class="inline-block bg-green-600 text-white font-bold text-lg px-8 py-4 rounded-full shadow-lg hover:bg-green-700 transition-transform transform hover:scale-105">
+                                    Yuklab olish
+                                </a>
+                            {% else %}
+                                {# Fallback to contact section if no APK URL is provided #}
+                                <a href="#contact" class="inline-block bg-green-600 text-white font-bold text-lg px-8 py-4 rounded-full shadow-lg hover:bg-green-700 transition-transform transform hover:scale-105">
+                                    Bog'lanish
+                                </a>
+                            {% endif %}
                         </div>
                     </div>
                      <div class="md:w-1/2">

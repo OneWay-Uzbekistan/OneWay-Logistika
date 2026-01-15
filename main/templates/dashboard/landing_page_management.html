@@ -9,44 +9,216 @@
         <h2 class="text-3xl font-semibold text-gray-800 dark:text-white mb-6">Landing Page Boshqaruvi</h2>
 
         <div class="bg-white dark:bg-slate-900 p-6 rounded-lg shadow-md mb-8">
-            <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4">Landing Page Ma'lumotlarini Tahrirlash</h3>
-            <form method="post" enctype="multipart/form-data">
+            <form method="post" enctype="multipart/form-data" class="space-y-6">
                 {% csrf_token %}
 
-                {% for field in form %}
-                    <div class="mb-4">
-                        <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                            {{ field.label }}
-                        </label>
-                        {{ field }}
-                        {% if field.help_text %}
-                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ field.help_text }}</p>
-                        {% endif %}
-                        {% if field.errors %}
-                            {% for error in field.errors %}
-                                <p class="mt-1 text-sm text-red-600">{{ error }}</p>
-                            {% endfor %}
-                        {% endif %}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Hero Section -->
+                    <div class="col-span-1 space-y-4 p-4 border rounded-lg border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-medium text-gray-800 dark:text-white">Asosiy Qism</h3>
+                        <div class="mb-4">
+                            <label for="{{ form.hero_title.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.hero_title.label }}</label>
+                            {{ form.hero_title }}
+                             {% if form.hero_title.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.hero_title.help_text }}</p>{% endif %}
+                             {% if form.hero_title.errors %}{% for error in form.hero_title.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label for="{{ form.hero_subtitle.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.hero_subtitle.label }}</label>
+                            {{ form.hero_subtitle }}
+                             {% if form.hero_subtitle.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.hero_subtitle.help_text }}</p>{% endif %}
+                             {% if form.hero_subtitle.errors %}{% for error in form.hero_subtitle.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label for="{{ form.hero_image.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.hero_image.label }}</label>
+                            {{ form.hero_image }}
+                             {% if form.hero_image.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.hero_image.help_text }}</p>{% endif %}
+                             {% if form.hero_image.errors %}{% for error in form.hero_image.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
                     </div>
-                {% endfor %}
 
-                <div class="flex justify-end mt-6">
+                    <!-- About Section -->
+                    <div class="col-span-1 space-y-4 p-4 border rounded-lg border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-medium text-gray-800 dark:text-white">Biz Haqimizda Qismi</h3>
+                        <div class="mb-4">
+                            <label for="{{ form.about_title.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.about_title.label }}</label>
+                            {{ form.about_title }}
+                             {% if form.about_title.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.about_title.help_text }}</p>{% endif %}
+                             {% if form.about_title.errors %}{% for error in form.about_title.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label for="{{ form.about_description.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.about_description.label }}</label>
+                            {{ form.about_description }}
+                             {% if form.about_description.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.about_description.help_text }}</p>{% endif %}
+                             {% if form.about_description.errors %}{% for error in form.about_description.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Drivers Section -->
+                    <div class="col-span-1 space-y-4 p-4 border rounded-lg border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-medium text-gray-800 dark:text-white">Haydovchilar Uchun</h3>
+                        <div class="mb-4">
+                            <label for="{{ form.drivers_title.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.drivers_title.label }}</label>
+                            {{ form.drivers_title }}
+                             {% if form.drivers_title.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.drivers_title.help_text }}</p>{% endif %}
+                             {% if form.drivers_title.errors %}{% for error in form.drivers_title.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label for="{{ form.drivers_description.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.drivers_description.label }}</label>
+                            {{ form.drivers_description }}
+                             {% if form.drivers_description.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.drivers_description.help_text }}</p>{% endif %}
+                             {% if form.drivers_description.errors %}{% for error in form.drivers_description.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label for="{{ form.drivers_feature1.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.drivers_feature1.label }}</label>
+                            {{ form.drivers_feature1 }}
+                             {% if form.drivers_feature1.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.drivers_feature1.help_text }}</p>{% endif %}
+                             {% if form.drivers_feature1.errors %}{% for error in form.drivers_feature1.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label for="{{ form.drivers_feature2.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.drivers_feature2.label }}</label>
+                            {{ form.drivers_feature2 }}
+                             {% if form.drivers_feature2.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.drivers_feature2.help_text }}</p>{% endif %}
+                             {% if form.drivers_feature2.errors %}{% for error in form.drivers_feature2.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label for="{{ form.drivers_feature3.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.drivers_feature3.label }}</label>
+                            {{ form.drivers_feature3 }}
+                             {% if form.drivers_feature3.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.drivers_feature3.help_text }}</p>{% endif %}
+                             {% if form.drivers_feature3.errors %}{% for error in form.drivers_feature3.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label for="{{ form.drivers_image.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.drivers_image.label }}</label>
+                            {{ form.drivers_image }}
+                             {% if form.drivers_image.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.drivers_image.help_text }}</p>{% endif %}
+                             {% if form.drivers_image.errors %}{% for error in form.drivers_image.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label for="{{ form.driver_button_apk_url.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.driver_button_apk_url.label }}</label>
+                            {{ form.driver_button_apk_url }}
+                             {% if form.driver_button_apk_url.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.driver_button_apk_url.help_text }}</p>{% endif %}
+                             {% if form.driver_button_apk_url.errors %}{% for error in form.driver_button_apk_url.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Shippers Section -->
+                    <div class="col-span-1 space-y-4 p-4 border rounded-lg border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-medium text-gray-800 dark:text-white">Yuk Beruvchilar Uchun</h3>
+                        <div class="mb-4">
+                            <label for="{{ form.shippers_title.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.shippers_title.label }}</label>
+                            {{ form.shippers_title }}
+                             {% if form.shippers_title.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.shippers_title.help_text }}</p>{% endif %}
+                             {% if form.shippers_title.errors %}{% for error in form.shippers_title.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label for="{{ form.shippers_description.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.shippers_description.label }}</label>
+                            {{ form.shippers_description }}
+                             {% if form.shippers_description.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.shippers_description.help_text }}</p>{% endif %}
+                             {% if form.shippers_description.errors %}{% for error in form.shippers_description.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label for="{{ form.shippers_feature1.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.shippers_feature1.label }}</label>
+                            {{ form.shippers_feature1 }}
+                             {% if form.shippers_feature1.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.shippers_feature1.help_text }}</p>{% endif %}
+                             {% if form.shippers_feature1.errors %}{% for error in form.shippers_feature1.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label for="{{ form.shippers_feature2.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.shippers_feature2.label }}</label>
+                            {{ form.shippers_feature2 }}
+                             {% if form.shippers_feature2.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.shippers_feature2.help_text }}</p>{% endif %}
+                             {% if form.shippers_feature2.errors %}{% for error in form.shippers_feature2.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label for="{{ form.shippers_feature3.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.shippers_feature3.label }}</label>
+                            {{ form.shippers_feature3 }}
+                             {% if form.shippers_feature3.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.shippers_feature3.help_text }}</p>{% endif %}
+                             {% if form.shippers_feature3.errors %}{% for error in form.shippers_feature3.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label for="{{ form.shippers_image.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.shippers_image.label }}</label>
+                            {{ form.shippers_image }}
+                             {% if form.shippers_image.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.shippers_image.help_text }}</p>{% endif %}
+                             {% if form.shippers_image.errors %}{% for error in form.shippers_image.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+
+                        <!-- Shipper Button Logic -->
+                        <div class="p-3 border rounded-md bg-gray-50 dark:bg-slate-800 border-gray-200 dark:border-gray-700">
+                             <h4 class="text-md font-medium text-gray-800 dark:text-white mb-2">"Yuk E'lon Qilish" Tugmasi Sozlamalari</h4>
+                            <div class="mb-4">
+                                <label for="{{ form.shipper_button_type.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.shipper_button_type.label }}</label>
+                                {{ form.shipper_button_type }}
+                                {% if form.shipper_button_type.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.shipper_button_type.help_text }}</p>{% endif %}
+                                {% if form.shipper_button_type.errors %}{% for error in form.shipper_button_type.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                            </div>
+                            <div id="shipper_telegram_url_div" style="display: none;" class="mb-4">
+                                <label for="{{ form.shipper_button_telegram_url.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.shipper_button_telegram_url.label }}</label>
+                                {{ form.shipper_button_telegram_url }}
+                                {% if form.shipper_button_telegram_url.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.shipper_button_telegram_url.help_text }}</p>{% endif %}
+                                {% if form.shipper_button_telegram_url.errors %}{% for error in form.shipper_button_telegram_url.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                            </div>
+                            <div id="shipper_phone_number_div" style="display: none;" class="mb-4">
+                                <label for="{{ form.shipper_button_phone_number.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.shipper_button_phone_number.label }}</label>
+                                {{ form.shipper_button_phone_number }}
+                                {% if form.shipper_button_phone_number.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.shipper_button_phone_number.help_text }}</p>{% endif %}
+                                {% if form.shipper_button_phone_number.errors %}{% for error in form.shipper_button_phone_number.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Contact Section -->
+                    <div class="col-span-1 space-y-4 p-4 border rounded-lg border-gray-200 dark:border-gray-700">
+                         <h3 class="text-lg font-medium text-gray-800 dark:text-white">Aloqa Uchun</h3>
+                        <div class="mb-4">
+                            <label for="{{ form.contact_phone.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.contact_phone.label }}</label>
+                            {{ form.contact_phone }}
+                             {% if form.contact_phone.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.contact_phone.help_text }}</p>{% endif %}
+                             {% if form.contact_phone.errors %}{% for error in form.contact_phone.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label for="{{ form.contact_telegram.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.contact_telegram.label }}</label>
+                            {{ form.contact_telegram }}
+                             {% if form.contact_telegram.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.contact_telegram.help_text }}</p>{% endif %}
+                             {% if form.contact_telegram.errors %}{% for error in form.contact_telegram.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label for="{{ form.contact_instagram.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ form.contact_instagram.label }}</label>
+                            {{ form.contact_instagram }}
+                             {% if form.contact_instagram.help_text %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ form.contact_instagram.help_text }}</p>{% endif %}
+                             {% if form.contact_instagram.errors %}{% for error in form.contact_instagram.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}{% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end pt-6 border-t border-gray-200 dark:border-slate-700">
                     <button type="submit" class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
                         Saqlash
                     </button>
                 </div>
             </form>
         </div>
-
-        {% if messages %}
-            <div class="mt-4">
-                {% for message in messages %}
-                    <div class="bg-{{ message.tags }}-100 border border-{{ message.tags }}-400 text-{{ message.tags }}-700 px-4 py-3 rounded relative" role="alert">
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            </div>
-        {% endif %}
     </div>
 </main>
 {% endblock content %}
+
+{% block extra_js %}
+{{ block.super }} {# Keep existing extra_js from parent #}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const buttonTypeSelect = document.getElementById('{{ form.shipper_button_type.id_for_label }}');
+    const telegramDiv = document.getElementById('shipper_telegram_url_div');
+    const phoneDiv = document.getElementById('shipper_phone_number_div');
+
+    function toggleConditionalFields() {
+        const selectedValue = buttonTypeSelect.value;
+        
+        telegramDiv.style.display = selectedValue === 'TELEGRAM' ? 'block' : 'none';
+        phoneDiv.style.display = selectedValue === 'PHONE' ? 'block' : 'none';
+    }
+
+    // Run on page load
+    toggleConditionalFields();
+
+    // Add event listener for changes
+    buttonTypeSelect.addEventListener('change', toggleConditionalFields);
+});
+</script>
+{% endblock extra_js %}

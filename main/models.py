@@ -387,20 +387,50 @@ class LandingPageContent(models.Model):
     hero_image = models.ImageField(upload_to='landing_page/', blank=True, null=True)
 
     # Shipper Section
-    shippers_title = models.CharField(max_length=200, default="Find the Perfect Truck, Right Now.")
+    shippers_title = models.CharField(max_length=200, default="Yuk Beruvchilar Uchun")
     shippers_description = models.TextField(default="Stop wasting time with phone calls and endless searching. Post your load on our platform and instantly connect with a network of verified truck drivers ready to go. Our real-time GPS tracking gives you full visibility from pickup to delivery.")
     shippers_feature1 = models.CharField(max_length=100, default="Post loads in seconds")
     shippers_feature2 = models.CharField(max_length=100, default="Get competitive quotes")
     shippers_feature3 = models.CharField(max_length=100, default="Track your shipment in real-time")
     shippers_image = models.ImageField(upload_to='landing_page/', blank=True, null=True)
 
+    SHIPPER_BUTTON_CHOICES = [
+        ('WEB', 'Veb-sayt orqali'),
+        ('TELEGRAM', 'Telegram bot orqali'),
+        ('PHONE', 'Telefon orqali'),
+    ]
+    shipper_button_type = models.CharField(
+        max_length=10,
+        choices=SHIPPER_BUTTON_CHOICES,
+        default='WEB',
+        help_text="'Yuk Beruvchilar Uchun' bo'limidagi tugma turini tanlang"
+    )
+    shipper_button_telegram_url = models.URLField(
+        max_length=200,
+        blank=True,
+        null=True,
+        help_text="Agar 'Telegram bot' tanlansa, bu yerga URLni kiriting"
+    )
+    shipper_button_phone_number = models.CharField(
+        max_length=20,
+        blank=True,
+        null=True,
+        help_text="Agar 'Telefon' tanlansa, bu yerga raqamni kiriting (+998...)"
+    )
+
     # Driver Section
-    drivers_title = models.CharField(max_length=200, default="More Loads, Less Empty Miles.")
+    drivers_title = models.CharField(max_length=200, default="Haydovchilar Uchun")
     drivers_description = models.TextField(default="Maximize your earnings with the Oneway driver app. Find profitable loads near you, reduce empty miles, and get paid faster. Our app is simple to use and built to keep you moving.")
     drivers_feature1 = models.CharField(max_length=100, default="Find loads based on your location")
     drivers_feature2 = models.CharField(max_length=100, default="Accept jobs with one tap")
     drivers_feature3 = models.CharField(max_length=100, default="Fast and reliable payments")
     drivers_image = models.ImageField(upload_to='landing_page/', blank=True, null=True)
+    driver_button_apk_url = models.URLField(
+        max_length=200,
+        blank=True,
+        null=True,
+        help_text="Android ilovasini yuklab olish uchun URL (.apk)"
+    )
     
     # About Section
     about_title = models.CharField(max_length=200, default="We are Revolutionizing Road Freight")

@@ -5,8 +5,7 @@
 {% block title %}Yuk mashinalari{% endblock %}
 
 {% block content %}
-<main id="page-trucks" class="page-content flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
-    <div class="container mx-auto">
+<div class="container mx-auto">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-3xl font-semibold text-gray-800 dark:text-white">Yuk mashinalari</h2>
             <a href="{% url 'add_truck' %}" class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition-colors flex items-center">
@@ -123,5 +122,4 @@
             </div>
         </div>
     </div>
-</main>
 {% endblock content %}

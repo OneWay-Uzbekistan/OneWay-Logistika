@@ -31,6 +31,12 @@ class LocationConsumer(AsyncWebsocketConsumer):
         await self.accept()
         print(f"WebSocket connected for driver {self.driver_id}")
 
+        # Send a connection established message to the client
+        await self.send(text_data=json.dumps({
+            'type': 'connection_established',
+            'message': 'Successfully connected to location service.'
+        }))
+
     async def disconnect(self, close_code):
         # On disconnect, remove the driver's location from Redis
         redis_conn.delete(f"driver:{self.driver_id}:location")

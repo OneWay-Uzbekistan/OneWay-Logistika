@@ -293,10 +293,13 @@ def manage_landing_page(request):
         form = LandingPageContentForm(request.POST, request.FILES, instance=content)
         if form.is_valid():
             form.save()
-            messages.success(request, 'Landing page muvaffaqiyatli yangilandi!')
-            return redirect('manage_landing_page')
+            context = get_common_dashboard_context(request)
+            context['form'] = form
+            return render(request, 'dashboard/landing_page_management.html', context)
         else:
-            messages.error(request, 'Ma\'lumotlarni saqlashda xatolik yuz berdi.')
+            context = get_common_dashboard_context(request)
+            context['form'] = form
+            return render(request, 'dashboard/landing_page_management.html', context)
     else:
         form = LandingPageContentForm(instance=content)
 

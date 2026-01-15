@@ -38,9 +38,15 @@ class CleanDecimalField(serializers.DecimalField):
 
 
 class DriverProfileSerializer(serializers.ModelSerializer):
+    api_key = serializers.SerializerMethodField()
+
     class Meta:
         model = DriverProfile
-        fields = ['id', 'full_name', 'phone_number', 'cargo_type_preference', 'is_blocked', 'block_reason', 'debt_amount', 'status', 'latitude', 'longitude']
+        fields = ['id', 'full_name', 'phone_number', 'cargo_type_preference', 'is_blocked', 'block_reason', 'debt_amount', 'status', 'latitude', 'longitude', 'api_key']
+
+    def get_api_key(self, obj):
+        from django.conf import settings
+        return settings.API_SECRET_KEY
 
 class TruckSerializer(serializers.ModelSerializer):
     driver_profile_full_name = serializers.CharField(source='driver_profile.full_name', read_only=True)

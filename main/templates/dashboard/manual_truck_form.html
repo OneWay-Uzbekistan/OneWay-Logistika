@@ -3,7 +3,7 @@
 {% block title %}Yangi qo'lbola yuk mashinasi qo'shish{% endblock %}
 
 {% block content %}
-<main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-slate-800 p-6">
+{% block content %}
     <div class="container mx-auto max-w-4xl">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-3xl font-semibold text-gray-800 dark:text-white">Yangi qo'lbola yuk mashinasi</h2>
@@ -13,7 +13,7 @@
         </div>
 
         <div class="bg-white dark:bg-slate-900 p-8 rounded-lg shadow-lg">
-            <form method="post">
+            <form method="post" id="manual-truck-form">
                 {% csrf_token %}
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
@@ -80,3 +80,27 @@
     </div>
 </main>
 {% endblock content %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('manual-truck-form');
+        if (form) {
+            form.addEventListener('submit', function(event) {
+                const fullName = document.getElementById('id_full_name');
+                const phone = document.getElementById('id_phone_number');
+                const truckType = document.getElementById('id_truck_type');
+
+                if (!fullName.value.trim() || !phone.value.trim() || !truckType.value.trim()) {
+                    event.preventDefault();
+                    alert('Iltimos, "Haydovchi ismi", "Telefon raqami", va "Yuk mashina turi" maydonlarini to\'ldiring.');
+                    // Optional: highlight empty fields
+                    if (!fullName.value.trim()) fullName.style.borderColor = 'red';
+                    if (!phone.value.trim()) phone.style.borderColor = 'red';
+                    if (!truckType.value.trim()) truckType.style.borderColor = 'red';
+                }
+            });
+        }
+    });
+</script>
+{% endblock extra_js %}
