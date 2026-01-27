@@ -351,6 +351,43 @@ def trucks_list(request):
 
 @login_required
 @permission_required(['SUPERUSER'])
+def drivers_list(request):
+    context = get_common_dashboard_context(request)
+
+    driver_list = DriverProfile.objects.all().order_by('full_name')
+
+    search_query = request.GET.get('search', '')
+    status_filter = request.GET.get('status', 'all')
+
+    if search_query:
+        driver_list = driver_list.filter(
+            Q(full_name__icontains=search_query) | 
+            Q(phone_number__icontains=search_query)
+        )
+    
+    if status_filter != 'all':
+        if status_filter == 'Bloklangan':
+            driver_list = driver_list.filter(is_blocked=True)
+        elif status_filter == 'Aktiv':
+            driver_list = driver_list.filter(is_blocked=False)
+
+    paginator = Paginator(driver_list, 15) # Show 15 drivers per page
+    page_number = request.GET.get('page')
+    drivers = paginator.get_page(page_number)
+
+    context.update({
+        'drivers': drivers,
+        'filters': {
+            'search': search_query,
+            'status': status_filter,
+        }
+    })
+    return render(request, 'dashboard/drivers_list.html', context)
+
+
+
+@login_required
+@permission_required(['SUPERUSER'])
 def add_truck(request):
     context = get_common_dashboard_context(request)
     if request.method == 'POST':
@@ -446,6 +483,21 @@ def unblock_driver(request, driver_id):
 
     messages.success(request, f'{driver.full_name} blokdan chiqarildi.')
     return redirect('trucks_list')
+
+
+@login_required
+@permission_required(['SUPERUSER'])
+def delete_driver(request, driver_id):
+    if request.method == 'POST':
+        driver = get_object_or_404(DriverProfile, id=driver_id)
+        driver_name = driver.full_name
+        # O'chirishdan oldin bog'liq bo'lgan Truck obyektlaridagi havolani tozalash
+        Truck.objects.filter(driver_profile=driver).update(driver_profile=None)
+        driver.delete()
+        messages.success(request, f'Haydovchi "{driver_name}" muvaffaqiyatli o\'chirildi.')
+    return redirect('trucks_list')
+
+
 
 
 @login_required

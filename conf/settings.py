@@ -13,7 +13,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 from pathlib import Path
 import os
 
-import os
+from decouple import config, Csv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -23,15 +23,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-@e^g7@g*qj5!s&x9a_j3c+p2r5(x-e6c+a#b+w1z+v8l^k4d+o0v$i') # Fallback for development. CHANGE THIS IN PRODUCTION!
-API_SECRET_KEY = os.environ.get('API_SECRET_KEY', 'some-secret-key')
+SECRET_KEY = config('SECRET_KEY')
+API_SECRET_KEY = config('API_SECRET_KEY')
 
-DEBUG = True
+# SECURITY WARNING: don't run with debug turned on in production!
+DEBUG = config('DEBUG', default=False, cast=bool)
 
-# It is a security risk to have ALLOWED_HOSTS set to ["*"] in a production environment.
-# This setting should be configured with the actual host/domain of the production server.
-# For local development, you can use ['127.0.0.1', 'localhost'].
-ALLOWED_HOSTS = ["*"]
+ALLOWED_HOSTS = config('ALLOWED_HOSTS', cast=Csv())
 CSRF_TRUSTED_ORIGINS = ['https://650f7d3fac76.ngrok-free.app', 'https://carriers-est-ryan-last.trycloudflare.com']
 
 # Security settings for reverse proxy (Cloudflare)

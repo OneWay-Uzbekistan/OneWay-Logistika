@@ -1,0 +1,104 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Haydovchilar{% endblock %}
+
+{% block content %}
+<div class="container mx-auto">
+    <div class="flex justify-between items-center mb-6">
+        <h2 class="text-3xl font-semibold text-gray-800 dark:text-white">Haydovchilar</h2>
+    </div>
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-lg shadow-md mb-6">
+        <form method="GET" action="">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <input type="text" name="search" id="driver-search-input" placeholder="Ism, telefon raqami orqali qidirish..." class="p-2 border dark:border-gray-600 rounded-md col-span-1 md:col-span-1 bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200" value="{{ filters.search }}">
+                <select name="status" id="driver-status-filter" class="p-2 border dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200">
+                    <option value="all" {% if filters.status == 'all' %}selected{% endif %}>Barcha holatlar</option>
+                    <option value="Aktiv" {% if filters.status == "Aktiv" %}selected{% endif %}>Aktiv</option>
+                    <option value="Bloklangan" {% if filters.status == 'Bloklangan' %}selected{% endif %}>Bloklangan</option>
+                </select>
+                <button type="submit" class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600">Filtrlash</button>
+            </div>
+        </form>
+    </div>
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-md overflow-x-auto">
+        <table class="w-full text-left">
+            <thead class="bg-gray-50 dark:bg-slate-800">
+                <tr>
+                    <th class="p-4 font-medium text-gray-600 dark:text-gray-300">ID</th>
+                    <th class="p-4 font-medium text-gray-600 dark:text-gray-300">To'liq Ismi</th>
+                    <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Telefon raqami</th>
+                    <th class="p-4 font-medium text-gray-600 dark:text-gray-300">Holati</th>
+                    <th class="p-4 font-medium text-gray-600 dark:text-gray-300 text-center">Boshqarish</th>
+                </tr>
+            </thead>
+            <tbody id="drivers-table-body">
+                {% for driver in drivers %}
+                <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-800 {% if driver.is_blocked %}bg-red-50 dark:bg-red-900/10{% endif %}">
+                    <td class="p-4 text-gray-700 dark:text-gray-400">#{{ driver.id }}</td>
+                    <td class="p-4 text-gray-800 dark:text-gray-200">{{ driver.full_name }}</td>
+                    <td class="p-4 text-gray-700 dark:text-gray-400">{{ driver.phone_number }}</td>
+                    <td class="p-4">
+                        {% if driver.is_blocked %}
+                        <span class="flex items-center"><i class="fas fa-circle text-red-500 mr-2"></i> Bloklangan</span>
+                        {% else %}
+                        <span class="flex items-center"><i class="fas fa-circle text-green-500 mr-2"></i> Aktiv</span>
+                        {% endif %}
+                    </td>
+                    <td class="p-4 text-center whitespace-nowrap">
+                        {% if driver.is_blocked %}
+                        <a href="{% url 'unblock_driver' driver.id %}" class="text-green-500 hover:text-green-700 ml-3"><i class="fas fa-check-circle"></i> Blokdan chiqarish</a>
+                        {% else %}
+                        <a href="{% url 'block_driver' driver.id %}" class="text-yellow-600 hover:text-yellow-800 ml-3"><i class="fas fa-ban"></i> Bloklash</a>
+                        {% endif %}
+                        <form action="{% url 'delete_driver' driver_id=driver.id %}" method="post" class="inline" onsubmit="return confirm('Diqqat! Bu haydovchini o\'chirish unga bog\'liq barcha yuk mashinalarini haydovchisiz qoldiradi. Haqiqatan ham o\'chirmoqchimisiz?');">
+                            {% csrf_token %}
+                            <button type="submit" class="text-red-500 hover:text-red-700 ml-3">
+                                <i class="fas fa-user-times"></i> O'chirish
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="p-4 flex justify-between items-center">
+            <span class="text-sm text-gray-600 dark:text-gray-400">
+                {{ drivers.paginator.count }} ta natijadan {{ drivers.start_index }} dan {{ drivers.end_index }} gachasi ko'rsatilmoqda
+            </span>
+            <div class="flex space-x-1">
+                {% if drivers.has_previous %}
+                    <a href="?page={{ drivers.previous_page_number }}&search={{ filters.search }}&status={{ filters.status }}" class="p-2 w-10 h-10 text-sm rounded-md bg-gray-200 dark:bg-slate-700 hover:bg-gray-300 dark:hover:bg-slate-600 flex items-center justify-center">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                {% else %}
+                    <button class="p-2 w-10 h-10 text-sm rounded-md bg-gray-200 dark:bg-slate-700 disabled:opacity-50 flex items-center justify-center" disabled>
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                {% endif %}
+
+                {% for i in drivers.paginator.page_range %}
+                    {% if drivers.number == i %}
+                        <button class="p-2 w-10 h-10 text-sm rounded-md bg-blue-500 text-white flex items-center justify-center">{{ i }}</button>
+                    {% else %}
+                        <a href="?page={{ i }}&search={{ filters.search }}&status={{ filters.status }}" class="p-2 w-10 h-10 text-sm rounded-md bg-gray-200 dark:bg-slate-700 hover:bg-gray-300 dark:hover:bg-slate-600 flex items-center justify-center">
+                            {{ i }}
+                        </a>
+                    {% endif %}
+                {% endfor %}
+
+                {% if drivers.has_next %}
+                    <a href="?page={{ drivers.next_page_number }}&search={{ filters.search }}&status={{ filters.status }}" class="p-2 w-10 h-10 text-sm rounded-md bg-gray-200 dark:bg-slate-700 hover:bg-gray-300 dark:hover:bg-slate-600 flex items-center justify-center">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                {% else %}
+                    <button class="p-2 w-10 h-10 text-sm rounded-md bg-gray-200 dark:bg-slate-700 disabled:opacity-50 flex items-center justify-center" disabled>
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock content %}

@@ -11,12 +11,15 @@ urlpatterns = [
     path('trucks/manual/<int:pk>/edit/', views.edit_manual_truck, name='edit_manual_truck'),
     path('trucks/manual/<int:pk>/delete/', views.delete_manual_truck, name='delete_manual_truck'),
 
+    path('drivers/', views.drivers_list, name='drivers_list'),
+
     path('truck/add/', views.add_truck, name='add_truck'),
     path('truck/<int:truck_id>/edit/', views.edit_truck, name='edit_truck'),
     path('truck/<int:pk>/delete/', views.delete_truck, name='delete_truck'), # New URL for deleting digital trucks
     path('load/<int:pk>/delete/', views.delete_load, name='delete_load'), # New URL for deleting loads
     path('driver/<int:driver_id>/block/', views.block_driver, name='block_driver'),
     path('driver/<int:driver_id>/unblock/', views.unblock_driver, name='unblock_driver'),
+    path('driver/<int:driver_id>/delete/', views.delete_driver, name='delete_driver'), # New URL for deleting DriverProfile
     path('workers/<int:pk>/activate/', views.activate_worker, name='activate_worker'), # New URL for activating workers
     path('map/', views.map_view, name='map_view'),
     path('shippers/', views.shippers_list, name='shippers_list'),

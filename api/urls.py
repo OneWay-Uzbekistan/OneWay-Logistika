@@ -4,7 +4,7 @@ from rest_framework.authtoken.views import obtain_auth_token
 from .views import (
     DriverProfileViewSet, TruckViewSet, ManualTruckViewSet, LoadViewSet, TaskViewSet, ClientViewSet, 
     get_or_create_driver, get_all_locations, get_available_trucks, edit_driver_profile,
-    LoadSettingsViewSet, get_map_data
+    LoadSettingsViewSet, get_map_data, delete_own_account
 )
 
 router = DefaultRouter()
@@ -23,4 +23,5 @@ urlpatterns = [
     path("available-trucks/", get_available_trucks, name='available-trucks'),
     path("edit-driver-profile/", edit_driver_profile, name='edit-driver-profile'),
     path("map-data/", get_map_data, name='get-map-data'),
+    path("driver/delete-account/", delete_own_account, name='delete-own-account'),
 ]
